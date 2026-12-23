@@ -1,0 +1,3 @@
+// Öğrencinin yazdığı metin Excel'de formül olarak çalışmasın diye başına kesme işareti konur.
+const cell = (v: unknown) => { const s = typeof v === "number" ? v.toLocaleString("tr-TR", { useGrouping: false }) : String(v ?? ""); return `"${(typeof v !== "number" && /^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`; };
+export const csv = (rows: unknown[][], name: string) => new Response("\ufeff" + rows.map((r) => r.map(cell).join(";")).join("\r\n"), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${name}.csv"`, "cache-control": "no-store" } });

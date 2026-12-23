@@ -1,0 +1,2 @@
+import type { MetadataRoute } from "next";
+export default function sitemap(): MetadataRoute.Sitemap { const s = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"; return [["", 1], ["/dene", 0.9], ["/sinav", 0.7], ["/kayit", 0.6], ["/giris", 0.4], ["/gizlilik-politikasi", 0.2], ["/kullanim-kosullari", 0.2], ["/kvkk-aydinlatma-metni", 0.2]].map(([p, priority]) => ({ url: `${s}${p}`, priority: priority as number })); }

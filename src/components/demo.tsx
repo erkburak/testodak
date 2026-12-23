@@ -1,0 +1,10 @@
+"use client";
+import clsx from "clsx";
+import { useState } from "react";
+import data from "@/app/ornek.json";
+/** Örnek sınavın gerçek motor çıktısı: çerçeveler ve kırpımlar scripts/ornek-uret.ts ile üretildi. */
+export function Demo() {
+  const [i, setI] = useState(3), q = data.sorular[i];
+  return <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)] lg:gap-10"><div className="relative border border-line bg-white shadow-pop"><img src="/ornek/sayfa.webp" width={1100} height={1556} alt="Sekiz soruluk örnek matematik sınavı" className="block h-auto w-full" fetchPriority="high" />{data.sorular.map((s, k) => <button key={s.no} type="button" aria-pressed={k === i} aria-label={`${s.no}. soruyu göster`} onClick={() => setI(k)} onMouseEnter={() => setI(k)} style={{ left: `${s.x * 100 - 0.8}%`, top: `${s.y * 100 - 0.5}%`, width: `${s.rw * 100 + 1.6}%`, height: `${s.rh * 100 + 1}%`, "--l": "11px", "--c": k === i ? "#cf3f59" : "#0e6655" } as React.CSSProperties} className={clsx("cerceve absolute transition-colors", k === i ? "bg-rose/[0.07]" : "hover:bg-pine/5")} />)}</div>
+    <div className="lg:sticky lg:top-24"><div className="kart overflow-hidden"><div className="flex items-center justify-between border-b border-line px-5 py-3"><p className="font-head font-semibold">{q.no}. soru</p><p className="text-sm text-soft">{q.opts} şık bulundu, {q.w}×{q.h} piksel</p></div><div className="grid min-h-60 place-items-center p-5 sm:p-7"><img key={q.no} src={q.src} width={q.w} height={q.h} alt={`Örnek sınavın ${q.no}. sorusu, kırpılmış hâli`} className="h-auto w-full animate-in" style={{ maxWidth: q.w * 0.62 }} /></div></div><p className="mt-4 text-[15px] text-soft">Sayfadaki bir soruya dokunun. Gördüğünüz kırpımlar bu örnek sınav için Testodak’ın kendi çıktısıdır, elle düzeltilmedi.</p><div className="mt-3 flex flex-wrap gap-1.5" aria-hidden>{data.sorular.map((s, k) => <span key={s.no} className={clsx("h-1.5 w-8 rounded-full", k === i ? "bg-rose" : "bg-ink/15")} />)}</div></div></div>;
+}

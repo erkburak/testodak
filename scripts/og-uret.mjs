@@ -1,0 +1,7 @@
+import sharp from "sharp"; import { createCanvas, GlobalFonts, loadImage } from "@napi-rs/canvas"; import fs from "node:fs";
+GlobalFonts.registerFromPath("assets/fonts/" + fs.readdirSync("assets/fonts").find((f) => /NotoSans-Bold/i.test(f)), "N");
+const c = createCanvas(1200, 630), g = c.getContext("2d"); g.fillStyle = "#fafaf6"; g.fillRect(0, 0, 1200, 630);
+const m = await loadImage(await sharp("src/app/icon.svg", { density: 300 }).resize(64).png().toBuffer()); g.drawImage(m, 70, 70); g.fillStyle = "#16233b"; g.font = "38px N"; g.fillText("Testodak", 150, 116); g.font = "58px N"; ["Sınav PDF’ini", "yükleyin, sorular", "tek tek ayrılsın."].forEach((t, i) => g.fillText(t, 70, 270 + i * 76));
+const p = await loadImage(await sharp("public/ornek/sayfa.webp").png().toBuffer()); g.save(); g.shadowColor = "rgba(22,35,59,.25)"; g.shadowBlur = 40; g.shadowOffsetY = 14; g.fillStyle = "#fff"; g.fillRect(660, 60, 480, 679); g.restore(); g.drawImage(p, 660, 60, 480, 679);
+for (const q of JSON.parse(fs.readFileSync("src/app/ornek.json")).sorular) { const x = 660 + q.x * 480 - 5, y = 60 + q.y * 679 - 5, w = q.rw * 480 + 10, h = q.rh * 679 + 10, l = 12; g.strokeStyle = "#cf3f59"; g.lineWidth = 3; for (const [a, b, i, j] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) { g.beginPath(); g.moveTo(a + i * l, b); g.lineTo(a, b); g.lineTo(a, b + j * l); g.stroke(); } }
+fs.writeFileSync("src/app/opengraph-image.png", await sharp(c.toBuffer("image/png")).png({ palette: true }).toBuffer());

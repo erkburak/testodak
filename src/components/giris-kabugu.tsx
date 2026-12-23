@@ -1,0 +1,5 @@
+import type { ReactNode } from "react";
+import { Brand } from "./marka";
+import { Overlays } from "./ui";
+export function AuthShell({ title, sub, children, foot }: { title: string; sub?: string; children: ReactNode; foot?: ReactNode }) { return <main className="grid min-h-dvh lg:grid-cols-[1fr_1.05fr]"><div className="flex flex-col px-5 py-6 sm:px-10"><Brand /><div className="m-auto w-full max-w-[400px] py-10"><h1 className="text-3xl font-semibold">{title}</h1>{sub && <p className="mt-2 text-soft">{sub}</p>}<div className="mt-7">{children}</div>{foot && <div className="mt-6 text-[15px] text-soft">{foot}</div>}</div></div>
+  <div aria-hidden className="relative hidden overflow-hidden bg-pine lg:block"><div className="absolute top-1/2 left-[14%] w-[62%] -translate-y-1/2 -rotate-3 bg-white p-7 shadow-pop"><img src="/ornek/soru-4.png" alt="" className="w-full" /></div><div className="absolute right-[7%] bottom-[12%] w-[48%] rotate-2 bg-white p-5 shadow-pop"><div className="cerceve p-3"><img src="/ornek/soru-1.png" alt="" className="w-full" /></div></div></div><Overlays /></main>; }

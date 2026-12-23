@@ -1,0 +1,82 @@
+# Testodak
+
+Öğretmenler için PDF'ten soru ayırma, soru bankası ve sınav hazırlama platformu. Next.js 16, TypeScript, Tailwind 4, Supabase.
+
+## Durum
+
+| Alan | Durum |
+| --- | --- |
+| PDF/görsel analizi, soru başına kırpma, elle düzeltme | Çalışıyor, gerçek sınav PDF'leriyle sınandı |
+| Soru bankası, sınav editörü, PDF çıktısı, A/B/C/D kitapçıkları, ZIP | Çalışıyor |
+| Kayıt, giriş, kayıtsız deneme, kredi, yönetim paneli | Çalışıyor (yerel ortamda sınandı) |
+| AI soru üretimi, görselden metin çıkarma | Kod hazır; **gerçek sağlayıcı anahtarıyla henüz sınanmadı** |
+| Google ile giriş | Kod hazır; Supabase'de sağlayıcı açılınca düğme görünür |
+| İşlem e-postaları (hoş geldin, ödeme, kredi…) | Yalnızca şablonlar hazır; gönderim bağlanmadı |
+| Online sınav: kodla katılım, süre, otomatik kayıt ve puanlama, elle değerlendirme, CSV | Çalışıyor (yerel ortamda sınandı; Öğretmen Pro planında açık) |
+| Optik form, kamerayla ve toplu okuma, düzeltme, puanlama, CSV | Çalışıyor (yapay bozulmuş görüntülerle sınandı; gerçek baskı ve telefonla denenmeli) |
+| Öğrenci listeleri, PDF/Excel raporları, iyzico | P1, yapılmadı |
+| Kurum yönetimi, ortak soru bankası | P2, yalnızca veritabanı temeli var |
+
+Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunur. Bozulmuş bir tarama benzetiminde 10 sorunun 7'si bulundu. Eksikler elle çizilebilir.
+
+## Kurulum
+
+1. `npm install`
+2. `.env.example` dosyasını `.env.local` olarak kopyalayıp doldurun.
+3. `npm run db:migrate` (eklenen geçişleri sırayla uygular, tekrar çalıştırmak güvenlidir)
+4. `npm run dev`
+5. Siteden kayıt olun, sonra `npm run yonetici -- eposta@adresiniz` ile yönetici yetkisi verin.
+6. **Yönetim > AI sağlayıcıları** ekranından Gemini, OpenAI veya Anthropic anahtarı ekleyin.
+
+## Supabase ayarları
+
+- **Authentication > URL Configuration:** Site URL olarak site adresini, Redirect URLs olarak `https://ALAN/auth/onay**` girin (geliştirme için `http://localhost:3000/auth/onay**`).
+- **Authentication > Email Templates:** `supabase/templates` altındaki `eposta-dogrulama` (Confirm signup), `sifre-sifirlama` (Reset password) ve `eposta-degistirme` (Change email) dosyalarını yapıştırın.
+- **SMTP:** Supabase'in yerleşik e-posta servisi çok sınırlıdır; yayından önce kendi SMTP sağlayıcınızı bağlayın.
+- **Google:** Google Cloud'da OAuth istemcisi oluşturun, yönlendirme adresi `https://PROJE.supabase.co/auth/v1/callback`; kimlik bilgilerini Authentication > Providers > Google'a girin.
+
+## Vercel'e yayınlama
+
+1. Projeyi içe aktarın, `.env.example` içindeki değişkenleri ekleyin. `NEXT_PUBLIC_SITE_URL` gerçek alan adı olmalı.
+2. `DATABASE_URL` için Supabase'in **Transaction pooler** adresini (port 6543) kullanın; doğrudan adres yalnızca IPv6'dır.
+3. PDF ve AI işleri isteğin ardından aynı fonksiyonda sürer (300 sn'ye kadar). Planınızın bu süreyi desteklediğini doğrulayın. Yarıda kalan işler, durum yoklaması ya da günlük bakım (`vercel.json`) ile toparlanır.
+
+## Mimari
+
+- `src/lib/pdf`: sayfa çizimi (PDF.js), metin/OCR, sütun ve soru sınırı bulma, mürekkep analiziyle kırpma. OpenCV yerine aynı işi yapan bağımsız bir piksel analizi kullanılır.
+- `src/lib/ai`: sağlayıcılar, görev bazlı model, yedek model, maliyet kaydı, üretim ve ikinci kez çözdürerek doğrulama.
+- `src/lib/jobs.ts`: arka plan işleri, kira süresi, kredi iadesi.
+- `src/lib/exam-pdf`: sınav ve cevap anahtarı PDF'i.
+- `supabase/migrations`: şema, RLS, kredi işlevleri. Uygulama, kullanıcı verisini `withUser` ile RLS altında okur.
+- Arayüz bileşenleri shadcn/ui yaklaşımıyla elde yazılmıştır (`src/components/ui.tsx`).
+- Hukuki sayfalar taslaktır, yayından önce uzman incelemesi gerekir.
+- Kazanımlar boştur; Yönetim > Müfredat ekranından resmî kaynak adresiyle CSV olarak aktarılır.
+
+## Online sınav nasıl çalışır?
+
+- Yayınlanınca soruların ve görsellerin kopyası alınır; sınavı ya da soruyu sonradan değiştirmek açık oturumu etkilemez.
+- Öğrenci `/sinav/KOD` adresinden hesap açmadan girer. Doğru cevaplar tarayıcıya yalnızca sınav kapandıktan sonra ve öğretmen izin verdiyse gider.
+- Cevaplar hem cihazda hem sunucuda tutulur. Süre bitiminden sonraki 60 saniyeye kadar gelenler kabul edilir; daha geç gelenler öğretmenin onayına düşer.
+- Kısa cevap ve boşluk doldurmada beklenen yanıtla birebir aynı olmayanlar yanlış sayılmaz, öğretmene sorulur.
+- Cihaz değiştiren öğrenciye öğretmen 15 dakikalık devam kodu verir.
+
+## Optik okuyucu nasıl çalışır?
+
+- Okuma öğretmenin tarayıcısında yapılır; sunucuya cevaplar ve kâğıdın düzleştirilmiş görüntüsü gider. Görüntü öğretmenin özel depo klasöründe durur, form ya da kâğıt silinince silinir.
+- Köşe kareleri kâğıdı, üst şerit formu tanır. Şerit sağlama toplamı taşır; başka formun kâğıdı kabul edilmez.
+- Silik, taşmış ya da silinti izi olan işaret "belirsiz" sayılır ve öğretmen düzeltmeden sonuca girmez. Çift işaret, öğretmen onaylarsa yanlış sayılır.
+- Aşırı kıvrık ya da bulanık kâğıt tahminle okunmaz, reddedilir.
+- Kamera yalnızca HTTPS adreste ya da `localhost` üzerinde açılır.
+- `scripts/optik-dene.ts` okuyucuyu kıvrık, karanlık, eğik ve bulanık yapay fotoğraflarla ölçer.
+
+## Testler
+
+```
+npm test                 # motor, kitapçık, RLS ve kredi testleri
+npm run yerel            # geçici yerel PostgreSQL + Supabase taklidi + uygulama
+npm run test:optik       # yerel ortam açıkken optik akışı
+npm run test:online      # yerel ortam açıkken online sınav akışı
+npm run test:uctan-uca   # yerel ortam açıkken tüm akış (AI yanıtları sahtedir)
+```
+
+Yerel ortam PostgreSQL 17 programlarını ister (`PG_BIN` ile yolu değiştirilebilir) ve uzak veritabanına dokunmaz.

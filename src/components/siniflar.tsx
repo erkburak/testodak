@@ -1,0 +1,5 @@
+"use client";
+import clsx from "clsx";
+import { GRADES } from "@/lib/soru";
+export function GradePicker({ v, on }: { v: number[]; on: (g: number[]) => void }) { return <fieldset><legend className="mb-2 text-sm font-medium">Çalıştığınız sınıflar</legend><div className="grid grid-cols-6 gap-2 sm:grid-cols-12">{GRADES.map((g) => { const a = v.includes(g); return <label key={g} className={clsx("grid aspect-square max-h-12 cursor-pointer place-items-center rounded-full border font-medium has-focus-visible:ring-3 has-focus-visible:ring-pine/30", a ? "border-pine bg-pine text-white" : "border-line2 text-soft hover:border-ink/40")}><input type="checkbox" className="sr-only" checked={a} aria-label={`${g}. sınıf`} onChange={() => on(a ? v.filter((x) => x !== g) : [...v, g].sort((x, y) => x - y))} />{g}</label>; })}</div></fieldset>; }
+export const BRANCHES = ["Sınıf Öğretmenliği", "Türkçe", "Türk Dili ve Edebiyatı", "Matematik", "Fen Bilimleri", "Fizik", "Kimya", "Biyoloji", "Sosyal Bilgiler", "Tarih", "Coğrafya", "Felsefe", "İngilizce", "Almanca", "Din Kültürü ve Ahlak Bilgisi", "Bilişim Teknolojileri", "Rehberlik", "Özel Eğitim", "Meslek Dersleri", "Diğer"];

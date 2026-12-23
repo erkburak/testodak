@@ -1,0 +1,10 @@
+import { Legal } from "@/components/yasal";
+export const metadata = { title: "Gizlilik politikası", alternates: { canonical: "/gizlilik-politikasi" } };
+export default function Page() { return <Legal title="Gizlilik politikası"><p>Bu politika, Testodak’ı kullanırken hangi bilgilerin toplandığını ve nasıl korunduğunu açıklar. Hizmeti [şirket unvanı] sunar.</p>
+<h2>Topladığımız bilgiler</h2><ul><li>Hesap bilgileri: ad soyad, e-posta, isterseniz branş, sınıf düzeyi ve kurum.</li><li>İçerik: yüklediğiniz belgeler, ayrılan soru görselleri, sorular, sınavlar ve logo.</li><li>Kullanım kayıtları: yapay zekâ işlemlerinin türü, zamanı, kredi ve token miktarı; hata ve güvenlik kayıtları.</li><li>Kayıtsız deneme: yüklenen dosya, sonuç ve kötüye kullanımı önlemek için IP adresinin geri döndürülemeyen özeti.</li></ul>
+<h2>Bilgileri ne için kullanırız?</h2><p>Hizmeti sunmak, hesabınızı korumak, hataları gidermek ve kredi kullanımını hesaplamak için kullanırız. Belgelerinizi reklam için kullanmayız, satmayız.</p>
+<h2>Yapay zekâ sağlayıcıları</h2><p>Yapay zekâ özelliğini kullandığınızda ilgili metin, sayfa ya da soru görseli, yöneticinin etkinleştirdiği sağlayıcıya (Google, OpenAI veya Anthropic) gönderilir. Ad, e-posta gibi hesap bilgileriniz gönderilmez. PDF’ten soru ayırma ve kırpma bu sağlayıcıları kullanmaz.</p>
+<h2>Saklama ve silme</h2><ul><li>Hesabınızdaki içerik siz silene kadar saklanır.</li><li>Kayıtsız deneme dosyaları 24 saat sonra erişime kapanır ve ardından silinir.</li><li>Hesabınızı ayarlardan sildiğinizde içeriğiniz kalıcı olarak silinir. Ödeme kaydı bulunan hesaplarda yasal saklama süreleri uygulanır.</li></ul>
+<h2>Çerezler</h2><p>Yalnızca oturumunuzu ve kayıtsız denemenizi hatırlamak için zorunlu çerezler kullanırız. Reklam ya da izleme çerezi kullanmayız.</p>
+<h2>Güvenlik</h2><p>Bağlantılar şifrelidir. Her öğretmenin verisi veritabanı kurallarıyla ayrılır, dosyalar özel alanda tutulur ve süreli bağlantılarla açılır.</p>
+<h2>İletişim</h2><p>Sorularınız için: [iletişim e-postası]</p></Legal>; }

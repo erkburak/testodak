@@ -1,0 +1,15 @@
+import "server-only";
+import type { Tx } from "./db";
+import { finishExpired, ownOnline } from "./online";
+import { deadline, isBlank, phase, type OnlineQ, type Result, type Show } from "./online-tip";
+export interface Row { id: string; name: string; no: string | null; cls: string | null; started: string; finished: string | null; by: string | null; seen: string | null; deadline: number | null; answered: number; late: boolean; result: Result | null }
+export interface Monitor { now: number; id: string; exam_id: string; code: string; title: string; phase: "bekliyor" | "acik" | "kapali"; status: string; starts_at: string | null; ends_at: string | null; duration_min: number | null; hasPassword: boolean; show_result: Show; count: number; points: number; rows: Row[]; stats: { q: string; n: number; body: string; right: number; blank: number; pending: number; of: number }[] }
+export async function monitor(tx: Tx, id: string): Promise<Monitor> {
+  const o = await ownOnline(tx, id); await finishExpired(tx, o);
+  const r = await tx`select p.*, x.correct, x.wrong, x.blank, x.partial, x.pending, x.score::float8, x.max_score::float8 as max from examination_participants p left join examination_results x on x.participant_id = p.id where p.online_exam_id = ${id} order by p.class_name nulls last, p.full_name`;
+  const a = await tx`select a.participant_id, a.question_id, a.answer, a.score::float8, a.manual from examination_answers a join examination_participants p on p.id = a.participant_id where p.online_exam_id = ${id}`, qs = new Map<string, OnlineQ>(o.questions.map((q) => [q.id, q])), done = new Set(r.filter((p) => p.finished_at).map((p) => p.id));
+  const iso = (d: Date | null) => d?.toISOString() ?? null, full = a.filter((x) => qs.has(x.question_id) && !isBlank(qs.get(x.question_id)!, x.answer)), n = new Map<string, number>(); for (const x of full) n.set(x.participant_id, (n.get(x.participant_id) ?? 0) + 1);
+  return { now: Date.now(), id, exam_id: o.exam_id, code: o.code, title: o.title, phase: phase(o), status: o.status, starts_at: iso(o.starts_at), ends_at: iso(o.ends_at), duration_min: o.duration_min, hasPassword: !!o.password_hash, show_result: o.show_result, count: o.questions.length, points: Math.round(o.questions.reduce((s, q) => s + q.points, 0) * 100) / 100,
+    rows: r.map((p) => ({ id: p.id, name: p.full_name, no: p.student_no, cls: p.class_name, started: p.started_at.toISOString(), finished: iso(p.finished_at), by: p.finished_by, seen: iso(p.last_seen_at), deadline: deadline(o, p.started_at), answered: n.get(p.id) ?? 0, late: !!p.late_answers, result: p.score === null ? null : { score: p.score, max: p.max, correct: p.correct, wrong: p.wrong, blank: p.blank, partial: p.partial, pending: p.pending } })),
+    stats: o.questions.map((q, i) => { const l = full.filter((x) => x.question_id === q.id && done.has(x.participant_id)); return { q: q.id, n: i + 1, body: q.use_image ? "" : q.body, of: done.size, right: l.filter((x) => x.score !== null && x.score >= q.points).length, pending: l.filter((x) => x.score === null).length, blank: done.size - l.length }; }) };
+}

@@ -1,0 +1,31 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "testodak-yerel",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/yerel/basla.mjs"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "testodak",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "testodak-yerel-uretim",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/yerel/basla.mjs",
+        "--uretim"
+      ],
+      "port": 3000
+    }
+  ]
+}
