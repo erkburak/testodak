@@ -39,8 +39,9 @@ Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunu
 ## Vercel'e yayınlama
 
 1. Projeyi içe aktarın, `.env.example` içindeki değişkenleri ekleyin. `NEXT_PUBLIC_SITE_URL` gerçek alan adı olmalı.
-2. `DATABASE_URL` için Supabase'in **Transaction pooler** adresini (port 6543) kullanın; doğrudan adres yalnızca IPv6'dır.
-3. PDF ve AI işleri isteğin ardından aynı fonksiyonda sürer (300 sn'ye kadar). Planınızın bu süreyi desteklediğini doğrulayın. Yarıda kalan işler, durum yoklaması ya da günlük bakım (`vercel.json`) ile toparlanır.
+2. Yayından sonra `/api/saglik` adresini açın; veritabanı bağlantısını ve eksik değişkenleri söyler. `vercel.json` işlevleri Supabase projesinin bölgesine (Dublin) yakın çalıştırır.
+3. `DATABASE_URL` için Supabase'in **Transaction pooler** adresini (port 6543) kullanın; doğrudan adres yalnızca IPv6'dır.
+4. PDF ve AI işleri isteğin ardından aynı fonksiyonda sürer (300 sn'ye kadar). Planınızın bu süreyi desteklediğini doğrulayın. Yarıda kalan işler, durum yoklaması ya da günlük bakım (`vercel.json`) ile toparlanır.
 
 ## Mimari
 

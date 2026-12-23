@@ -1,1 +1,1 @@
-Testodak: sınav PDF’indeki sorular tek tek ayrılıyor
+Testodak: Öğretmenler için sınav hazırlama platformu

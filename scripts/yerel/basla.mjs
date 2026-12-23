@@ -27,6 +27,7 @@ http.createServer(async (req, res) => {
   const p = decodeURIComponent(u.pathname), who = verify((req.headers.authorization ?? "").replace("Bearer ", ""));
   try {
     if (req.method === "OPTIONS") return send(200, {});
+    if (p === "/auth/v1/settings") return send(200, { external: { google: true, email: true } });
     if (p === "/auth/v1/signup") { const b = json(); if ((await sql`select 1 from auth.users where email = ${b.email}`).length) return send(422, { code: "user_already_exists", msg: "User already registered" });
       const [n] = await sql`insert into auth.users (email, encrypted_password, raw_user_meta_data) values (${b.email}, crypt(${b.password}, gen_salt('bf', 4)), ${sql.json(b.data ?? {})}) returning *`; const t = crypto.randomUUID(); await sql`insert into auth.tokens values (${t}, ${n.id}, 'email')`;
       fs.appendFileSync("test-output/eposta.log", `${b.email} http://localhost:${APP}/auth/onay?token_hash=${t}&type=email\n`); return send(200, pub(n)); }
