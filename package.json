@@ -15,7 +15,8 @@
     "yerel": "node scripts/yerel/basla.mjs",
     "test:uctan-uca": "node scripts/yerel/uctan-uca.mjs",
     "test:online": "node scripts/yerel/online.mjs",
-    "test:optik": "tsx --conditions=react-server scripts/yerel/optik.ts"
+    "test:optik": "tsx --conditions=react-server scripts/yerel/optik.ts",
+    "test:rapor": "tsx --conditions=react-server scripts/yerel/rapor.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

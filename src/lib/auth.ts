@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { sql } from "./db";
 import { supabaseServer } from "./supabase/server";
-export interface PlanLimits { maks_sinav: number; maks_pdf_sayfa: number; kitapcik: boolean; filigransiz: boolean; online?: boolean; optik?: boolean }
+export interface PlanLimits { maks_sinav: number; maks_pdf_sayfa: number; kitapcik: boolean; filigransiz: boolean; online?: boolean; optik?: boolean; rapor?: boolean }
 export interface CurrentUser { id: string; email: string; name: string; role: "ogretmen" | "yonetici"; status: string; onboarded: boolean; plan: string; planName: string; limits: PlanLimits; credits: number }
 export const currentUser = cache(async (): Promise<CurrentUser | null> => {
   const { data: { user } } = await (await supabaseServer()).auth.getUser();

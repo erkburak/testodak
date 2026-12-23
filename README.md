@@ -14,7 +14,8 @@
 | İşlem e-postaları (hoş geldin, ödeme, kredi…) | Yalnızca şablonlar hazır; gönderim bağlanmadı |
 | Online sınav: kodla katılım, süre, otomatik kayıt ve puanlama, elle değerlendirme, CSV | Çalışıyor (yerel ortamda sınandı; Öğretmen Pro planında açık) |
 | Optik form, kamerayla ve toplu okuma, düzeltme, puanlama, CSV | Çalışıyor (yapay bozulmuş görüntülerle sınandı; gerçek baskı ve telefonla denenmeli) |
-| Öğrenci listeleri, PDF/Excel raporları, iyzico | P1, yapılmadı |
+| Raporlar: sınıf, soru, konu, kazanım, öğrenci gelişimi; PDF, Excel, öğrenci belgeleri | Çalışıyor (yerel ortamda sınandı; dosya indirme Öğretmen Pro planında açık) |
+| iyzico ile ödeme | P1, yapılmadı |
 | Kurum yönetimi, ortak soru bankası | P2, yalnızca veritabanı temeli var |
 
 Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunur. Bozulmuş bir tarama benzetiminde 10 sorunun 7'si bulundu. Eksikler elle çizilebilir.
@@ -69,12 +70,20 @@ Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunu
 - Kamera yalnızca HTTPS adreste ya da `localhost` üzerinde açılır.
 - `scripts/optik-dene.ts` okuyucuyu kıvrık, karanlık, eğik ve bulanık yapay fotoğraflarla ölçer.
 
+## Raporlar nasıl hesaplanır?
+
+- Aynı sınavın online oturumları ve optik kâğıtları tek raporda birleşir. Teslim edilmemiş sınavlar ve onaylanmamış kâğıtlar sayılmaz.
+- Puanlanmayı bekleyen cevabı olan öğrenci, puanlama bitene kadar ortalamalara katılmaz. Konu ve kazanım başarısı soru puanlarına göre ağırlıklıdır.
+- Öğrenciler okul numarasıyla eşleşir; numara yoksa ad ve sınıfa bakılır. Aynı numaraya farklı ad yazılmışsa kayıtlar birleştirilmez.
+- Sınav silinince online sonuçları da silinir; optik sonuçlar formla birlikte kalır.
+
 ## Testler
 
 ```
 npm test                 # motor, kitapçık, RLS ve kredi testleri
 npm run yerel            # geçici yerel PostgreSQL + Supabase taklidi + uygulama
 npm run test:optik       # yerel ortam açıkken optik akışı
+npm run test:rapor       # yerel ortam açıkken rapor akışı
 npm run test:online      # yerel ortam açıkken online sınav akışı
 npm run test:uctan-uca   # yerel ortam açıkken tüm akış (AI yanıtları sahtedir)
 ```

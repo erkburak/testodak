@@ -1,6 +1,6 @@
 import type { FormSpec, RowSpec } from "./form";
 /** Form basılırken dondurulan soru. answer: A-E, D/Y, "*" (iptal, herkese doğru) ya da "" (anahtar girilmemiş). */
-export interface OptItem { k: RowSpec["k"]; n: number; answer: string; points: number; topic?: string | null; objective?: string | null }
+export interface OptItem { /** Soru kimliği; aynı sınavın online sonuçlarıyla birleştirmek için */ q?: string; k: RowSpec["k"]; n: number; answer: string; points: number; topic?: string | null; objective?: string | null }
 /** order[kitapçık][sıra] = { i: soru, o: basılan şıkların orijinal harfleri } */
 export interface OptLayout { digits: number; penalty: 0 | 3 | 4; items: OptItem[]; order: Record<string, { i: number; o: string }[]>; /** Kitapçıklarda soru türlerinin yeri farklıysa her kitapçığın kendi yaprağı olur */ split: boolean }
 export interface ScanData { booklet: string; answers: string[] }
