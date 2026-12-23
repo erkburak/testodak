@@ -15,13 +15,13 @@ export async function loadExam(tx: Tx, id: string): Promise<Exam> {
   return { ...(e as unknown as Exam), settings: examSettings.parse(e.settings ?? {}), items: qs.map((q) => { const x = r.find((k) => k.question_id === q.id)!; return { q, points: x.points, fixed: x.fixed, group_key: x.group_key }; }), booklets: b as unknown as Exam["booklets"] };
 }
 export const toBooklet = (i: ExamItem): BookletItem => ({ id: i.q.id, type: i.q.type, answer: i.q.answer, options: i.q.options, use_image: i.q.use_image, fixed: i.fixed, group_key: i.group_key });
-export async function createExam(u: CurrentUser, v: { title: string; grade: number | null; subject: string | null; duration: number | null; ids: string[]; points?: number | null }) {
-  return withUser(u.id, async (tx) => {
+interface NewExam { title: string; grade: number | null; subject: string | null; duration: number | null; ids: string[]; points?: number | null; settings?: Partial<ExamSettings> }
+export const createExam = (u: CurrentUser, v: NewExam) => withUser(u.id, (tx) => createExamTx(tx, u, v));
+export async function createExamTx(tx: Tx, u: CurrentUser, v: NewExam) {
     if (u.limits.maks_sinav) { await tx`select pg_advisory_xact_lock(hashtext(${u.id}))`; const [n] = await tx`select count(*)::int as n from examinations`; if (n.n >= u.limits.maks_sinav) throw new AppError(`${u.planName} planında en fazla ${u.limits.maks_sinav} sınav saklanabilir. Eski bir sınavı silebilir ya da planınızı yükseltebilirsiniz.`, 402); }
     const [t] = await tx`select t.exam_defaults, t.institution_name, t.logo_path from teacher_settings t`;
-    const s = examSettings.parse({ kurum: t?.institution_name ?? "", ogretmen: u.name, ...(t?.exam_defaults ?? {}) });
+    const s = examSettings.parse({ kurum: t?.institution_name ?? "", ogretmen: u.name, ...(t?.exam_defaults ?? {}), ...v.settings });
     const [e] = await tx`insert into examinations (owner_id, title, grade, subject, duration_min, settings) values (${u.id}, ${v.title}, ${v.grade}, ${v.subject}, ${v.duration}, ${sql.json(s as never)}) returning id`;
     if (v.ids.length) { const ok = new Set((await tx`select id from questions where id in ${tx(v.ids)}`).map((r) => r.id)), l = [...new Set(v.ids)].filter((i) => ok.has(i)), p = v.points ?? Math.floor(10000 / l.length) / 100; await tx`insert into question_bank (question_id, owner_id) select id, owner_id from questions where id in ${tx(l)} on conflict do nothing`; await tx`insert into examination_questions ${tx(l.map((q, i) => ({ exam_id: e.id, question_id: q, owner_id: u.id, position: i, points: p })))}`; }
     return e.id as string;
-  });
 }

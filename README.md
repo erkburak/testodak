@@ -7,6 +7,7 @@
 | Alan | Durum |
 | --- | --- |
 | PDF/görsel analizi, soru başına kırpma, elle düzeltme | Çalışıyor, gerçek sınav PDF'leriyle sınandı |
+| Soru Kırp: birden çok PDF/JPG tarayıcıda anında açılır, öğretmen işaretler, boşluklar kırpılır, sorular sıralanır, kâğıt oluşur (AI ve sunucu işlemi gerektirmez) | Çalışıyor |
 | Soru bankası, sınav editörü, PDF çıktısı, A/B/C/D kitapçıkları, ZIP | Çalışıyor |
 | Kayıt, giriş, kayıtsız deneme, kredi, yönetim paneli | Çalışıyor (yerel ortamda sınandı) |
 | AI soru üretimi, görselden metin çıkarma | Kod hazır; **gerçek sağlayıcı anahtarıyla henüz sınanmadı** |
@@ -48,6 +49,7 @@ Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunu
 - `src/lib/pdf`: sayfa çizimi (PDF.js), metin/OCR, sütun ve soru sınırı bulma, mürekkep analiziyle kırpma. OpenCV yerine aynı işi yapan bağımsız bir piksel analizi kullanılır.
 - `src/lib/ai`: sağlayıcılar, görev bazlı model, yedek model, maliyet kaydı, üretim ve ikinci kez çözdürerek doğrulama.
 - `src/lib/jobs.ts`: arka plan işleri, kira süresi, kredi iadesi.
+- `src/lib/kirp`: Soru Kırp sayfasının tarayıcı tarafı; dosya açma, kırpma, filigran ve gölge ayıklama, yarım çalışmayı cihazda saklama.
 - `src/lib/exam-pdf`: sınav ve cevap anahtarı PDF'i.
 - `supabase/migrations`: şema, RLS, kredi işlevleri. Uygulama, kullanıcı verisini `withUser` ile RLS altında okur.
 - Arayüz bileşenleri shadcn/ui yaklaşımıyla elde yazılmıştır (`src/components/ui.tsx`).

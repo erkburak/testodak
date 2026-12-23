@@ -1,0 +1,30 @@
+"use client";
+import clsx from "clsx";
+import { X } from "lucide-react";
+import { memo, useEffect, useRef, useState, type PointerEvent as PE, type RefObject } from "react";
+import { ciz, type Belge } from "@/lib/kirp/belge";
+import type { Box } from "@/lib/pdf/types";
+export interface Isaret { id: string; n: number; box: Box }
+interface P { belge: Belge; no: number; width: number; marks: Isaret[]; touch: boolean; busy?: Box; root: RefObject<HTMLDivElement | null>; onSelect: (b: Belge, no: number, box: Box) => void; onPick: (id: string) => void; onRemove: (id: string) => void }
+/** Yalnızca ekrana yaklaşan sayfa çizilir; uzaklaşınca belleği bırakılır. Uzun PDF'in anında açılmasını bu sağlar. */
+export const Sayfa = memo(function Sayfa({ belge, no, width, marks, touch, busy, root, onSelect, onPick, onRemove }: P) {
+  const { w, h } = belge.pages[no - 1], k = width / w, wrap = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), [near, setNear] = useState(false), [ready, setReady] = useState(false), [draft, setDraft] = useState<Box | null>(null), drag = useRef<{ x: number; y: number; cx: number; cy: number; id: number; raf: number } | null>(null);
+  useEffect(() => { const o = new IntersectionObserver((e) => setNear(e[e.length - 1].isIntersecting), { root: root.current, rootMargin: "900px 0px" }); o.observe(wrap.current!); return () => o.disconnect(); }, [root]);
+  useEffect(() => { const c = cv.current!; if (!near) { c.width = c.height = 0; setReady(false); return; } const r = ciz(belge, no, { x: 0, y: 0, w, h }, k * Math.min(2, devicePixelRatio || 1)); let on = true;
+    r.done.then(() => { if (!on) return; c.width = r.canvas.width; c.height = r.canvas.height; c.getContext("2d")!.drawImage(r.canvas, 0, 0); r.canvas.width = 0; setReady(true); }, () => {}); return () => { on = false; r.cancel(); }; }, [near, belge, no, w, h, k]);
+  const at = (cx: number, cy: number) => { const r = wrap.current!.getBoundingClientRect(); return { x: Math.max(0, Math.min(w, (cx - r.left) / k)), y: Math.max(0, Math.min(h, (cy - r.top) / k)) }; };
+  const rect = () => { const d = drag.current!, p = at(d.cx, d.cy); return { x: Math.min(d.x, p.x), y: Math.min(d.y, p.y), w: Math.abs(p.x - d.x), h: Math.abs(p.y - d.y) }; };
+  const stop = () => { const d = drag.current; if (d) cancelAnimationFrame(d.raf); drag.current = null; setDraft(null); };
+  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === "Escape") stop(); }; addEventListener("keydown", f); return () => { removeEventListener("keydown", f); if (drag.current) cancelAnimationFrame(drag.current.raf); }; }, []);
+  const down = (e: PE) => { if (e.button || drag.current || (e.target as Element).closest("button") || (e.pointerType === "touch" && !touch)) return; e.preventDefault(); wrap.current!.setPointerCapture(e.pointerId); const p = at(e.clientX, e.clientY); drag.current = { ...p, cx: e.clientX, cy: e.clientY, id: e.pointerId, raf: 0 };
+    // Kenara gelince sayfa kendiliğinden kayar; ekrana sığmayan soru tek seferde seçilir.
+    const loop = () => { const d = drag.current, r = root.current; if (!d || !r) return; const b = r.getBoundingClientRect(), v = d.cy > b.bottom - 36 ? Math.min(18, (d.cy - b.bottom + 36) / 2) : d.cy < b.top + 36 ? -Math.min(18, (b.top + 36 - d.cy) / 2) : 0; if (v) { r.scrollTop += v; setDraft(rect()); } d.raf = requestAnimationFrame(loop); }; drag.current.raf = requestAnimationFrame(loop); };
+  const move = (e: PE) => { const d = drag.current; if (!d || d.id !== e.pointerId) return; d.cx = e.clientX; d.cy = e.clientY; setDraft(rect()); };
+  const up = (e: PE) => { const d = drag.current; if (!d || d.id !== e.pointerId) return; d.cx = e.clientX; d.cy = e.clientY; const r = rect(); stop(); if (r.w > 12 && r.h > 8) onSelect(belge, no, r); };
+  const S = (b: Box) => ({ left: b.x * k, top: b.y * k, width: b.w * k, height: b.h * k });
+  return <div ref={wrap} data-sayfa={`${belge.id}-${no}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={stop} style={{ width, height: h * k, touchAction: touch ? "none" : "pan-x pan-y" }} className="relative mx-auto cursor-crosshair bg-white shadow-card select-none">
+    <canvas ref={cv} aria-label={`${belge.name}, ${no}. sayfa`} role="img" className="block size-full" />{!ready && <div aria-hidden className="absolute inset-0 animate-pulse bg-ink/[0.03]" />}
+    {marks.map((m, i) => <div key={`${m.id}-${i}`} style={S(m.box)} className="absolute rounded-sm bg-pine/[0.07] ring-2 ring-pine"><button type="button" onClick={() => onPick(m.id)} className="absolute -top-0.5 -left-0.5 min-w-7 -translate-x-1/2 -translate-y-1/2 rounded-md bg-pine px-1.5 py-0.5 text-sm font-semibold text-white tabular-nums" aria-label={`${m.n}. soruyu göster`}>{m.n}</button><button type="button" onClick={() => onRemove(m.id)} aria-label={`${m.n}. sorunun işaretini kaldır`} className="absolute top-0 right-0 grid size-7 translate-x-1/3 -translate-y-1/3 place-items-center rounded-full border border-line2 bg-white text-rose hover:bg-blush"><X className="size-4" /></button></div>)}
+    {(draft ?? busy) && <div style={S((draft ?? busy)!)} className={clsx("pointer-events-none absolute border-2 border-rose bg-rose/10", !draft && "animate-pulse")} />}
+  </div>;
+});
