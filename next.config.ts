@@ -4,7 +4,7 @@ const csp = [
   "default-src 'self'", `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`, "style-src 'self' 'unsafe-inline'", "font-src 'self' data:",
   `img-src 'self' data: blob: ${supa}`, `connect-src 'self' ${supa}${dev ? " ws:" : ""}`, "frame-src 'self' blob:", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'",
 ].join("; ");
-const pdfAssets = ["./node_modules/pdfjs-dist/{cmaps,standard_fonts,wasm,iccs}/**", "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs", "./node_modules/tesseract.js/src/**", "./node_modules/tesseract.js-core/**"];
+const pdfAssets = ["./node_modules/pdfjs-dist/{cmaps,standard_fonts,wasm,iccs}/**", "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs", "./node_modules/tesseract.js/src/**", "./node_modules/tesseract.js-core/**", "./node_modules/{bmp-js,wasm-feature-detect,zlibjs,regenerator-runtime,is-url,node-fetch,whatwg-url,tr46,webidl-conversions}/**", "./assets/ocr/**"];
 export default {
   distDir: process.env.NEXT_DIST || ".next", poweredByHeader: false, agentRules: false, experimental: { agentUpgrade: false },
   serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas", "sharp", "tesseract.js", "pdfkit", "svg-to-pdfkit", "mathjax-full", "postgres"],

@@ -13,6 +13,8 @@ export interface PageData {
   words: Word[];
   ink: InkGrid;
   source: "metin" | "ocr" | "yok";
+  /** Taranmış sayfanın yazıları okunamadı */
+  ocrFailed?: boolean;
 }
 
 export interface Region extends Box { page: number }

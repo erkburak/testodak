@@ -9,6 +9,8 @@ export const DPI = 220;
 const SCALE = DPI / 72;
 
 export interface RenderedPage extends PageData { canvas: Canvas; scale: number }
+/** known: önceki çalışmada okunan kelimeler. before: OCR başlamadan süre denetimi. */
+export interface OcrOpts { ocr: boolean; known?: Word[]; before?: () => void }
 export class PdfError extends AppError {}
 
 const fsAsset = (d: string) => path.join(process.cwd(), "node_modules/pdfjs-dist", d).replaceAll("\\", "/") + "/";
@@ -35,7 +37,7 @@ function garbled(words: Word[]) {
   return bad / s.length > 0.3;
 }
 
-export async function renderPdfPage(doc: PdfDoc, no: number, opts: { ocr: boolean }): Promise<RenderedPage> {
+export async function renderPdfPage(doc: PdfDoc, no: number, opts: OcrOpts): Promise<RenderedPage> {
   const page = await doc.getPage(no);
   const vp1 = page.getViewport({ scale: 1 });
   // Aşırı büyük sayfalarda belleği korumak için ölçeği sınırla.
@@ -63,10 +65,10 @@ export async function renderPdfPage(doc: PdfDoc, no: number, opts: { ocr: boolea
     words.push({ text: it.str, box: { x: m[4], y: m[5] - h * 0.8, w: it.width, h } });
   }
   page.cleanup();
-  return finish(no, canvas, vp1.width, vp1.height, scale, words, opts.ocr, margins);
+  return finish(no, canvas, vp1.width, vp1.height, scale, words, opts, margins);
 }
 
-export async function renderImage(data: Uint8Array, no: number, opts: { ocr: boolean }): Promise<RenderedPage> {
+export async function renderImage(data: Uint8Array, no: number, opts: OcrOpts): Promise<RenderedPage> {
   const sharp = (await import("sharp")).default;
   let png: Buffer;
   try {
@@ -76,7 +78,7 @@ export async function renderImage(data: Uint8Array, no: number, opts: { ocr: boo
   const canvas = createCanvas(img.width, img.height);
   canvas.getContext("2d").drawImage(img, 0, 0);
   const scale = img.width / 595;
-  return finish(no, canvas, 595, img.height / scale, scale, [], opts.ocr);
+  return finish(no, canvas, 595, img.height / scale, scale, [], opts);
 }
 
 /** Ortadaki boş oluğun yeri (pt); yoksa 0. */
@@ -90,7 +92,7 @@ function scanGutter(ink: InkGrid): number {
   return len * CELL >= 6 ? (end - len / 2) * CELL : 0;
 }
 
-async function finish(no: number, canvas: Canvas, width: number, height: number, scale: number, words: Word[], ocr: boolean, margins: Box[] = []): Promise<RenderedPage> {
+async function finish(no: number, canvas: Canvas, width: number, height: number, scale: number, words: Word[], opts: OcrOpts, margins: Box[] = []): Promise<RenderedPage> {
   let px = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
   let ink = buildInk(px, canvas.width, canvas.height, width, height);
   // Aynı hizadaki dikey yazı parçalarını tek şerit olarak sil.
@@ -113,7 +115,9 @@ async function finish(no: number, canvas: Canvas, width: number, height: number,
       px = g.getImageData(0, 0, r.width, r.height).data;
       ink = buildInk(px, r.width, r.height, width, height);
     }
-    if (!ocr) return { no, width, height, words, ink, source, canvas, scale };
+    if (opts.known) return { no, width, height, words: opts.known, ink, source: "ocr", canvas, scale };
+    if (!opts.ocr) return { no, width, height, words, ink, source, canvas, scale };
+    opts.before?.();
     const clean = createCanvas(canvas.width, canvas.height), cg = clean.getContext("2d");
     cg.drawImage(canvas, 0, 0);
     const ruled = { cols: ink.cols, rows: ink.rows, data: ink.data.slice() };
@@ -123,12 +127,12 @@ async function finish(no: number, canvas: Canvas, width: number, height: number,
     // İki sütunlu taramada sütunları ayrı okumak, satırların birbirine karışmasını önler.
     const cut = scanGutter(ruled) * scale;
     const got: Word[] = [];
-    for (const [x0, x1] of cut ? [[0, cut], [cut, clean.width]] : [[0, clean.width]]) {
+    try { for (const [x0, x1] of cut ? [[0, cut], [cut, clean.width]] : [[0, clean.width]]) {
       const part = createCanvas(Math.round(x1 - x0), clean.height), pg = part.getContext("2d");
       pg.fillStyle = "#fff"; pg.fillRect(0, 0, part.width, part.height);
       pg.drawImage(clean, -Math.round(x0), 0);
       for (const w of await ocrWords(await part.encode("png"), scale)) got.push({ ...w, box: { ...w.box, x: w.box.x + x0 / scale } });
-    }
+    } } catch (e) { console.error("ocr", no, e); return { no, width, height, words, ink, source, canvas, scale, ocrFailed: true }; }
     if (got.length) { words = got; source = "ocr"; }
   }
   return { no, width, height, words, ink, source, canvas, scale };
