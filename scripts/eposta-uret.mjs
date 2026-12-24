@@ -16,10 +16,9 @@ const T = {
   "sifre-sifirlama": ["Şifrenizi yenileyin", "Yeni şifre belirlemek için aşağıdaki düğmeye tıklayın. Bağlantı kısa süre geçerlidir.", "Yeni şifre belirle", link("recovery"), "Bu isteği siz yapmadıysanız şifreniz değişmez, e-postayı silebilirsiniz."],
   "eposta-degistirme": ["Yeni e-posta adresinizi onaylayın", "Hesabınızın e-posta adresini değiştirmek için onay verin.", "Değişikliği onayla", link("email_change"), "Bu isteği siz yapmadıysanız şifrenizi değiştirin."],
   "hos-geldin": ["Hoş geldiniz, {{ad}}", "Hesabınız hazır. Bir sınav PDF’i açın, soruları seçin, kâğıdınız hazır olsun.", "İlk sınavımı hazırla", `${S}/panel/soru-kirp`, F],
-  "abonelik-basladi": ["{{plan}} planınız başladı", "Planınız {{bitis}} tarihine kadar geçerli. Aylık {{kredi}} kredi hesabınıza tanımlandı.", "Aboneliğimi gör", `${S}/panel/abonelik`, F],
+  "abonelik-basladi": ["{{plan}} planınız başladı", "Planınız {{bitis}} tarihine kadar geçerli. Ayda {{soru}} yapay zekâ sorusu yazdırabilirsiniz.", "Aboneliğimi gör", `${S}/panel/abonelik`, F],
   "odeme-basarili": ["Ödemeniz alındı", "{{tutar}} tutarındaki ödemeniz {{tarih}} tarihinde onaylandı.", "Ödeme geçmişim", `${S}/panel/abonelik`, F],
   "odeme-basarisiz": ["Ödemeniz tamamlanamadı", "{{tutar}} tutarındaki ödeme alınamadı. Kart bilgilerinizi kontrol edip yeniden deneyebilirsiniz.", "Yeniden dene", `${S}/panel/abonelik`, F],
-  "kredi-yuklendi": ["Krediniz yüklendi", "Hesabınıza {{kredi}} kredi eklendi.", "Kredilerimi gör", `${S}/panel/kredi`, F],
   "sinav-sonucu": ["{{sinav}} sonucunuz hazır", "Öğretmeniniz sınav sonucunuzu paylaştı.", "Sonucu gör", "{{baglanti}}", "Bu e-postayı katıldığınız sınav nedeniyle aldınız."],
 };
 for (const [k, a] of Object.entries(T)) fs.writeFileSync(`supabase/templates/${k}.html`, page(...a)); console.log(Object.keys(T).length, "şablon yazıldı");

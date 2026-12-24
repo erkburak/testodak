@@ -33,6 +33,12 @@ describe.skipIf(!up)("RLS", () => {
   it("AI anahtarları ve misafir verileri kapalıdır", async () => {
     for (const t of ["ai_providers", "ai_usage_logs", "guest_sessions", "system_settings", "activity_logs"]) await expect(as(a, (tx) => tx`select * from ${tx(t)}`)).rejects.toThrow(/permission/);
   });
+  it("ders notları yalnızca sahibine açıktır", async () => {
+    const [n] = await as(a, (tx) => tx`insert into lesson_notes (owner_id, title, doc) values (${a}, 'Not', '{}') returning id`);
+    expect(await as(b, (tx) => tx`select id from lesson_notes where id = ${n.id}`)).toHaveLength(0);
+    expect((await as(b, (tx) => tx`update lesson_notes set title = 'x' where id = ${n.id}`)).count).toBe(0);
+    await expect(as(b, (tx) => tx`insert into lesson_notes (owner_id, title, doc) values (${a}, 'x', '{}')`)).rejects.toThrow(/row-level/);
+  });
   it("askıya alınan kullanıcı verisine erişemez", async () => {
     await sql`update profiles set status = 'askida' where id = ${a}`;
     expect(await as(a, (tx) => tx`select id from questions`)).toHaveLength(0);
@@ -46,7 +52,7 @@ describe.skipIf(!up)("RLS", () => {
   });
 });
 
-describe.skipIf(!up)("kredi", () => {
+describe.skipIf(!up)("aylık AI sorusu hakkı", () => {
   const spend = async (id: string, n: number, k: string) => (await sql`select credit_spend(${id}, ${n}, ${k}, 'test') as r`)[0].r as string;
   it("aynı anahtarla iki kez düşmez, bir kez iade eder", async () => {
     const k = crypto.randomUUID(), start = await bal(a);
@@ -66,16 +72,19 @@ describe.skipIf(!up)("kredi", () => {
   it("günlük limiti uygular ve kısmi iade yapar", async () => {
     await sql`update credit_balances set plan_credits = 100 where user_id = ${a}`;
     const k = crypto.randomUUID();
+    await sql`update subscriptions set plan_code = 'ogretmen' where user_id = ${a}`; await sql`update plans set daily_credit_limit = 15 where code = 'ogretmen'`;
+    try {
     expect(await spend(a, 15, k)).toBe("tamam");
     expect(await spend(a, 1, crypto.randomUUID())).toBe("gunluk_limit");
     expect((await sql`select credit_refund(${k}, 4, 'kısmi') as r`)[0].r).toBe(4);
     expect(await spend(a, 4, crypto.randomUUID())).toBe("tamam");
+    } finally { await sql`update plans set daily_credit_limit = 0 where code = 'ogretmen'`; await sql`update subscriptions set plan_code = 'ucretsiz' where user_id = ${a}`; }
   });
-  it("dönem bitince plan kredisini bir kez yeniler", async () => {
+  it("dönem bitince soru hakkını bir kez yeniler", async () => {
     await sql`update credit_balances set plan_credits = 2, extra_credits = 7, period_end = now() - interval '1 day' where user_id = ${a}`;
     await sql`select credit_refresh(${a})`; await sql`select credit_refresh(${a})`;
     const [r] = await sql`select plan_credits, extra_credits, period_end > now() as ok from credit_balances where user_id = ${a}`;
-    expect(r).toMatchObject({ plan_credits: 30, extra_credits: 7, ok: true });
+    expect(r).toMatchObject({ plan_credits: 5, extra_credits: 7, ok: true });
   });
   it("istek sınırlayıcı eşiği aşınca reddeder", async () => {
     const k = crypto.randomUUID(), r = [];

@@ -1,6 +1,6 @@
 import { createCanvas, loadImage, type Canvas } from "@napi-rs/canvas";
 import path from "node:path";
-import { buildInk, CELL, erase, estimateSkew, removeRules } from "./ink";
+import { buildInk, CELL, erase, estimateSkew, removeRules, scanGutter } from "./ink";
 import { ocrWords } from "./ocr";
 import { AppError } from "../errors";
 import type { Box, InkGrid, PageData, Region, Word } from "./types";
@@ -79,17 +79,6 @@ export async function renderImage(data: Uint8Array, no: number, opts: OcrOpts): 
   canvas.getContext("2d").drawImage(img, 0, 0);
   const scale = img.width / 595;
   return finish(no, canvas, 595, img.height / scale, scale, [], opts);
-}
-
-/** Ortadaki boş oluğun yeri (pt); yoksa 0. */
-function scanGutter(ink: InkGrid): number {
-  const { cols, rows, data } = ink;
-  let used = 0;
-  const n = new Uint32Array(cols);
-  for (let y = 0; y < rows; y++) { let any = 0; for (let x = 0; x < cols; x++) if (data[y * cols + x]) { n[x]++; any = 1; } used += any; }
-  let run = 0, len = 0, end = 0;
-  for (let x = Math.floor(cols * 0.42); x < cols * 0.58; x++) { if (n[x] < used * 0.13) { if (++run > len) { len = run; end = x; } } else run = 0; }
-  return len * CELL >= 6 ? (end - len / 2) * CELL : 0;
 }
 
 async function finish(no: number, canvas: Canvas, width: number, height: number, scale: number, words: Word[], opts: OcrOpts, margins: Box[] = []): Promise<RenderedPage> {

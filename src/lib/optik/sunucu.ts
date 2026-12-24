@@ -12,7 +12,7 @@ export const formSchema = z.discriminatedUnion("tur", [
   z.object({ tur: z.literal("sinav"), exam_id: z.uuid(), digits, penalty }),
   z.object({ tur: z.literal("bos"), title: z.string().trim().min(1, "Form adı yazın.").max(200), count: z.number().int().min(1, "Soru sayısı yazın.").max(MAX_Q, `Bir formda en fazla ${MAX_Q} soru olabilir.`), options: z.number().int().min(2).max(5), total: z.number().min(1).max(1000), digits, penalty }),
 ]);
-export function needPlan(u: CurrentUser) { if (!u.limits.optik) throw new AppError("Optik okuyucu Öğretmen Pro planında kullanılabilir.", 402); }
+export function needPlan(u: CurrentUser) { if (!u.limits.optik) throw new AppError("Optik okuyucu ücretli paketlerde kullanılabilir.", 402); }
 export async function createForm(u: CurrentUser, b: z.infer<typeof formSchema>) {
   needPlan(u); return withUser(u.id, async (tx) => {
     let items: OptItem[], order: OptLayout["order"], head: { title: string; grade: number | null; subject: string | null; exam_id: string | null };

@@ -9,6 +9,8 @@ export default {
   distDir: process.env.NEXT_DIST || ".next", poweredByHeader: false, agentRules: false, experimental: { agentUpgrade: false },
   serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas", "sharp", "tesseract.js", "pdfkit", "svg-to-pdfkit", "mathjax-full", "postgres"],
   outputFileTracingIncludes: { "/api/**": [...pdfAssets, "./assets/fonts/**"] },
+  // Kaldırılan sayfaların eski bağlantıları
+  redirects: async () => [{ source: "/panel/pdf/:path*", destination: "/panel/soru-kirp", permanent: false }, { source: "/panel/kredi", destination: "/panel/abonelik", permanent: false }],
   headers: async () => [{ source: "/:path*", headers: [
     { key: "Content-Security-Policy", value: csp }, { key: "X-Content-Type-Options", value: "nosniff" }, { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" }, { key: "Strict-Transport-Security", value: "max-age=31536000" }] }],

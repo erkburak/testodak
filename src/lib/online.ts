@@ -25,7 +25,7 @@ export const passwordSchema = z.string().trim().min(4, "Sınav şifresi en az 4 
 export const publishSchema = windowSchema.extend({ exam_id: z.uuid(), password: passwordSchema.nullable(), shuffle_questions: z.boolean(), shuffle_options: z.boolean(), ask_no: z.boolean(), ask_class: z.boolean() });
 /** Soruları ve görsellerini dondurup sınavı açar. Sonraki düzenlemeler açık oturumu etkilemez. */
 export async function publish(u: CurrentUser, token: string, v: z.output<typeof publishSchema>) {
-  if (!u.limits.online) throw new AppError("Online sınav Öğretmen Pro planında kullanılabilir.", 402);
+  if (!u.limits.online) throw new AppError("Online sınav ücretli paketlerde kullanılabilir.", 402);
   checkWindow(v); const e = await withUser(u.id, (tx) => loadExam(tx, v.exam_id));
   if (!e.items.length) throw new AppError("Sınavda soru yok. Önce soru ekleyin.");
   if (e.items.length > 200) throw new AppError("Online sınavda en fazla 200 soru olabilir.");

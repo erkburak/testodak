@@ -7,10 +7,9 @@ import { CHART_H, CHART_W, chartSvg } from "../chart";
 import { parseMarkup } from "../markup";
 import { alanlar, satirlar, satirMetni, type ExamSettings } from "../sinav";
 import { LABELS, type Question } from "../soru";
-import { texToSvg } from "./math";
+import { dizgi, type Piece } from "./dizgi";
 export interface PdfItem { q: Question; points: number; optionOrder: string; answer: string }
 export interface PdfExam { title: string; grade: number | null; subject: string | null; duration: number | null; settings: ExamSettings; items: PdfItem[]; booklet?: string; images: Map<string, Buffer>; logo?: Buffer | null; brand: boolean; mode: "sinav" | "anahtar" }
-interface Piece { h: number; draw: (x: number, y: number) => void }
 const MM = { A4: [595.28, 841.89], A5: [419.53, 595.28] } as const, DPI = 220;
 /** Eşleştirmede sağ sütunun karışık sırası; aynı soru her baskıda aynı sırayı alır. */
 export function matchOrder(q: Pick<Question, "id" | "extra">) { const n = q.extra.eslestirme?.length ?? 0; return shuffle(Array.from({ length: n }, (_, i) => i), rng([...q.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7))); }
@@ -21,37 +20,8 @@ export async function renderExam(e: PdfExam): Promise<Buffer> {
   const doc = new PDFDocument({ size: [W, H], margin: 0, autoFirstPage: false, bufferPages: true, info: { Title: e.title, Author: s.ogretmen || "Testodak", Creator: "Testodak" } });
   const chunks: Buffer[] = [], end = new Promise<Buffer>((ok, no) => { doc.on("data", (c) => chunks.push(c)); doc.on("end", () => ok(Buffer.concat(chunks))); doc.on("error", no); });
   const dir = path.join(process.cwd(), "assets/fonts"); for (const f of new Set([s.font, "NotoSans"])) { doc.registerFont(f, path.join(dir, `${f}_400Regular.ttf`)); doc.registerFont(f + "-B", path.join(dir, `${f}_700Bold.ttf`)); }
-  const Z = s.punto, fn = (bold: boolean, f: string = s.font) => (bold ? f + "-B" : f);
-  type Run = { w: number; up: number; dn: number; sp: boolean; draw: (x: number, base: number) => void };
-  const has = (f: string, cp: number) => { doc.font(f); return (doc as unknown as { _font: { font: { hasGlyphForCodePoint(n: number): boolean } } })._font.font.hasGlyphForCodePoint(cp); };
-  const math = (tex: string, z: number): Run | null => { const m = texToSvg(tex); if (!m) return null; const k = z * 1.06, w = m.w * k, h = m.h * k, d = m.depth * k; return { w: w + 1, up: h - d, dn: d, sp: false, draw: (x, base) => svgToPdf(doc, m.svg, x, base - (h - d), { width: w, height: h, assumePt: true, fontCallback: () => "NotoSans" }) }; };
-  const word = (t: string, bold: boolean, z: number, color: string): Run[] => {
-    const parts: { f: string; t: string; m: boolean }[] = [];
-    for (const c of t) { const cp = c.codePointAt(0)!, f = has(fn(bold), cp) ? fn(bold) : has(fn(bold, "NotoSans"), cp) ? fn(bold, "NotoSans") : null, l = parts.at(-1); if (l && !l.m && l.f === f) l.t += c; else parts.push({ f: f ?? "", t: c, m: !f }); }
-    return parts.flatMap((p) => { if (p.m) { const r = math(p.t, z); return r ? [r] : []; } const w = doc.font(p.f).fontSize(z).widthOfString(p.t); return [{ w, up: z * 0.8, dn: z * 0.22, sp: false, draw: (x: number, base: number) => { doc.font(p.f).fontSize(z).fillColor(color).text(p.t, x, base, { lineBreak: false, baseline: "alphabetic" }); } }]; });
-  };
-  /** Metni verilen genişlikte satırlara böler; formüller satır içinde gerçek ölçüsüyle yer alır. */
-  function inline(src: string, width: number, o: { z?: number; bold?: boolean; align?: "left" | "center" | "right"; color?: string } = {}): Piece[] {
-    const z = o.z ?? Z, lines: Run[][] = [[]], color = o.color ?? "#000"; let x = 0; const space = doc.font(fn(false)).fontSize(z).widthOfString(" ");
-    let pend = 0; // Bekleyen boşluk genişliği; boşluk yoksa parçalar birbirinden ayrılmaz.
-    let unit: Run[] = [];
-    const flush = () => {
-      if (!unit.length) return; let w = unit.reduce((n, r) => n + r.w, 0);
-      if (x > 0 && x + pend + w > width) { lines.push([]); x = 0; pend = 0; }
-      if (pend && x > 0) { lines.at(-1)!.push({ w: pend, up: 0, dn: 0, sp: true, draw() {} }); x += pend; } pend = 0;
-      for (const r of unit) { if (x > 0 && x + r.w > width && w > width) { lines.push([]); x = 0; } lines.at(-1)!.push(r); x += r.w; w -= r.w; } unit = [];
-    };
-    for (const t of parseMarkup(src)) {
-      if (t.t === "br") { flush(); lines.push([]); x = 0; pend = 0; }
-      else if (t.t === "math") { const r = math(t.v, z); unit.push(...(r ? [r] : word(t.v, false, z, color))); }
-      else for (const p of t.v.split(/([ \t]+)/)) { if (!p) continue; if (/^[ \t]+$/.test(p)) { flush(); pend = space; } else if (doc.font(fn(t.b || !!o.bold)).fontSize(z).widthOfString(p) > width) for (const c of p) { unit.push(...word(c, t.b || !!o.bold, z, color)); flush(); } else unit.push(...word(p, t.b || !!o.bold, z, color)); }
-    }
-    flush(); while (lines.length > 1 && !lines.at(-1)!.length) lines.pop();
-    return lines.map((l) => { const up = Math.max(z * 0.86, ...l.map((r) => r.up)), dn = Math.max(z * 0.24, ...l.map((r) => r.dn)), lw = l.reduce((n, r) => n + r.w, 0); return { h: l.length ? up + dn + z * 0.26 : z * 0.6, draw: (x0, y) => { let cx = x0 + (o.align === "center" ? (width - lw) / 2 : o.align === "right" ? width - lw : 0); for (const r of l) { r.draw(cx, y + up + z * 0.13); cx += r.w; } } }; });
-  }
-  const sum = (p: Piece[]) => p.reduce((n, x) => n + x.h, 0), gap = (h: number): Piece => ({ h, draw() {} }), paint = (p: Piece[], x: number, y: number) => { for (const k of p) { k.draw(x, y); y += k.h; } };
-  const indent = (p: Piece[], d: number): Piece[] => p.map((k) => ({ h: k.h, draw: (x, y) => k.draw(x + d, y) }));
-  const glue = (p: Piece[]): Piece => ({ h: sum(p), draw: (x, y) => paint(p, x, y) });
+  const Z = s.punto;
+  const { fn, math, inline, sum, gap, paint, indent, glue } = dizgi(doc, s.font, Z);
   function table(rows: string[][], width: number, head = true): Piece[] {
     const n = rows[0].length, z = Z * 0.92, pad = 4, nat = Array.from({ length: n }, (_, c) => Math.min(width * 0.6, Math.max(...rows.map((r) => doc.font(fn(true)).fontSize(z).widthOfString(r[c] || " "))) + pad * 2 + 4)), tot = nat.reduce((x, y) => x + y, 0), cw = tot > width ? nat.map((w) => (w / tot) * width) : nat;
     return rows.map((r, i) => { const cells = r.map((c, k) => inline(c, cw[k] - pad * 2, { z, bold: head && i === 0, align: "center" })), h = Math.max(...cells.map(sum)) + pad * 2; return { h, draw: (x, y) => { let cx = x; cells.forEach((c, k) => { if (head && i === 0) doc.rect(cx, y, cw[k], h).fill("#eeeeee"); doc.lineWidth(0.6).strokeColor("#444").rect(cx, y, cw[k], h).stroke(); paint(c, cx + pad, y + (h - sum(c)) / 2); cx += cw[k]; }); } }; });

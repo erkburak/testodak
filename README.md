@@ -8,16 +8,18 @@
 | --- | --- |
 | PDF/görsel analizi, soru başına kırpma, elle düzeltme | Çalışıyor, gerçek sınav PDF'leriyle sınandı |
 | Soru Kırp: birden çok PDF/JPG tarayıcıda anında açılır, öğretmen işaretler, boşluklar kırpılır, sorular sıralanır, kâğıt oluşur (AI ve sunucu işlemi gerektirmez) | Çalışıyor |
-| Soru Kırp içinde "Soruları bul": metin içeren PDF'lerde soruları tarayıcıda bulur, cevap anahtarını eşleştirir; taranmış belgeler "Taranmış belgeler" sayfasında sunucuda okunur | Çalışıyor |
+| Soru Kırp içinde "Soruları bul": soruları tarayıcıda bulur, cevap anahtarını eşleştirir; taranmış sayfalar tarayıcıda Türkçe OCR ile okunur | Çalışıyor |
 | Düzenlenebilir sınav başlığı: satır ve kutu ekleme, boyut, hizalama, çerçeve, kapanış yazısı, sonraki sınavlar için saklama | Çalışıyor |
+| Ders Notu: PDF ve görselden metin, tablo, şekil ve formül aktarma (AI'sız, tarayıcıda), kontrol ekranı, bölüm düzenleyicisi, 6 şablon, renkli/ekonomik/siyah beyaz gerçek PDF | Çalışıyor |
 | Soru bankası, sınav editörü, PDF çıktısı, A/B/C/D kitapçıkları, ZIP | Çalışıyor |
-| Kayıt, giriş, kayıtsız deneme, kredi, yönetim paneli | Çalışıyor (yerel ortamda sınandı) |
+| Kayıt, giriş, kayıtsız deneme, aylık AI sorusu hakkı, yönetim paneli | Çalışıyor (yerel ortamda sınandı) |
 | AI soru üretimi, görselden metin çıkarma | Kod hazır; **gerçek sağlayıcı anahtarıyla henüz sınanmadı** |
 | Google ile giriş | Kod hazır; Supabase'de sağlayıcı açılınca düğme görünür |
-| İşlem e-postaları (hoş geldin, ödeme, kredi…) | Yalnızca şablonlar hazır; gönderim bağlanmadı |
-| Online sınav: kodla katılım, süre, otomatik kayıt ve puanlama, elle değerlendirme, CSV | Çalışıyor (yerel ortamda sınandı; Öğretmen Pro planında açık) |
+| İşlem e-postaları (hoş geldin, ödeme…) | Yalnızca şablonlar hazır; gönderim bağlanmadı |
+| Online sınav: kodla katılım, süre, otomatik kayıt ve puanlama, elle değerlendirme, CSV | Çalışıyor (yerel ortamda sınandı; ücretli paketlerde açık) |
 | Optik form, kamerayla ve toplu okuma, düzeltme, puanlama, CSV | Çalışıyor (yapay bozulmuş görüntülerle sınandı; gerçek baskı ve telefonla denenmeli) |
-| Raporlar: sınıf, soru, konu, kazanım, öğrenci gelişimi; PDF, Excel, öğrenci belgeleri | Çalışıyor (yerel ortamda sınandı; dosya indirme Öğretmen Pro planında açık) |
+| Raporlar: sınıf, soru, konu, kazanım, öğrenci gelişimi; PDF, Excel, öğrenci belgeleri | Çalışıyor (yerel ortamda sınandı; dosya indirme ücretli paketlerde açık) |
+| Paketler: Ücretsiz (ayda 5 AI sorusu), Öğretmen 99 TL (40), Öğretmen Pro 149 TL (80) | Tanımlı; ödeme bağlanana kadar yönetim panelinden verilir |
 | iyzico ile ödeme | P1, yapılmadı |
 | Kurum yönetimi, ortak soru bankası | P2, yalnızca veritabanı temeli var |
 
@@ -50,10 +52,11 @@ Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunu
 
 - `src/lib/pdf`: sayfa çizimi (PDF.js), metin/OCR, sütun ve soru sınırı bulma, mürekkep analiziyle kırpma. OpenCV yerine aynı işi yapan bağımsız bir piksel analizi kullanılır.
 - `src/lib/ai`: sağlayıcılar, görev bazlı model, yedek model, maliyet kaydı, üretim ve ikinci kez çözdürerek doğrulama.
-- `src/lib/jobs.ts`: arka plan işleri, kira süresi, kredi iadesi.
+- `src/lib/jobs.ts`: arka plan işleri, kira süresi, soru hakkı iadesi.
 - `src/lib/kirp`: Soru Kırp sayfasının tarayıcı tarafı; dosya açma, kırpma, filigran ve gölge ayıklama, yarım çalışmayı cihazda saklama.
+- `src/lib/not`: ders notu; `cikar` (içerik ayırma), `al` (tarayıcıda okuma ve OCR), `model` (belge yapısı), `pdf` (dizgi) birbirinden bağımsızdır. Bir aktarımda en fazla 60 sayfa okunur.
 - `src/lib/exam-pdf`: sınav ve cevap anahtarı PDF'i.
-- `supabase/migrations`: şema, RLS, kredi işlevleri. Uygulama, kullanıcı verisini `withUser` ile RLS altında okur.
+- `supabase/migrations`: şema, RLS, soru hakkı işlevleri (`credit_*`: 1 birim = 1 AI sorusu). Uygulama, kullanıcı verisini `withUser` ile RLS altında okur.
 - Arayüz bileşenleri shadcn/ui yaklaşımıyla elde yazılmıştır (`src/components/ui.tsx`).
 - Hukuki sayfalar taslaktır, yayından önce uzman incelemesi gerekir.
 - Kazanımlar boştur; Yönetim > Müfredat ekranından resmî kaynak adresiyle CSV olarak aktarılır.
@@ -85,11 +88,12 @@ Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunu
 ## Testler
 
 ```
-npm test                 # motor, kitapçık, RLS ve kredi testleri
+npm test                 # motor, kitapçık, RLS, soru hakkı ve ders notu testleri
 npm run yerel            # geçici yerel PostgreSQL + Supabase taklidi + uygulama
 npm run test:optik       # yerel ortam açıkken optik akışı
 npm run test:rapor       # yerel ortam açıkken rapor akışı
 npm run test:online      # yerel ortam açıkken online sınav akışı
+npm run test:not         # yerel ortam açıkken ders notu akışı
 npm run test:uctan-uca   # yerel ortam açıkken tüm akış (AI yanıtları sahtedir)
 ```
 

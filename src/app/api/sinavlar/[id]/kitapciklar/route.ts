@@ -5,7 +5,7 @@ import { makeBooklet } from "@/lib/booklet";
 import { withUser } from "@/lib/db";
 import { loadExam, toBooklet } from "@/lib/sinav-veri";
 export const POST = api(async (req, { user, params }) => {
-  const id = uuid(params.id), { adet } = await body(req, z.object({ adet: z.number().int().min(2).max(4) })); if (!user.limits.kitapcik) throw new AppError("A/B/C/D kitapçıkları Öğretmen Pro planında kullanılabilir.", 402);
+  const id = uuid(params.id), { adet } = await body(req, z.object({ adet: z.number().int().min(2).max(4) })); if (!user.limits.kitapcik) throw new AppError("A/B/C/D kitapçıkları ücretli paketlerde kullanılabilir.", 402);
   return withUser(user.id, async (tx) => {
     const e = await loadExam(tx, id); if (e.items.length < 2) throw new AppError("Kitapçık için en az iki soru gerekir.");
     const s = e.settings, items = e.items.map(toBooklet); if (!s.karisikSoru && !s.karisikSik) throw new AppError("Soru ya da şık karıştırmadan en az birini açın.");

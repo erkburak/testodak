@@ -26,3 +26,4 @@
   .soru-metin .katex { font-size: 1.06em; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+.not-metin[data-bos]::before { content: attr(data-yer); color: var(--color-faint); opacity: 0.75; pointer-events: none; float: left; height: 0; }

@@ -82,9 +82,3 @@ export async function rewrite(q: QuestionInput, mode: "yenile" | "kolay" | "orta
     instruction: mode === "yenile" ? "Kaynaktaki sorunun ölçtüğü beceriyi koruyarak farklı veri ve kurguyla yeni bir soru yaz." : `Kaynaktaki soruyu ${mode} düzeye uyarla; ölçtüğü beceriyi koru.`, notes: `${q.body}\n${q.options.map((o) => `${o.label}) ${o.body}`).join("\n")}\nCevap: ${q.answer}${q.extra.tablo ? `\nTablo: ${JSON.stringify(q.extra.tablo)}` : ""}${q.extra.grafik ? `\nGrafik: ${JSON.stringify(q.extra.grafik)}` : ""}` });
   const [r] = await generate(p, [], [], who); if (!r) throw new Error("Yeni soru üretilemedi"); return r;
 }
-/** Kırpılmış soru görselini düzenlenebilir metne çevirir. */
-export async function transcribe(image: Buffer, who: Who) {
-  return ask("gorsel_analiz", { name: "soru_metni", effort: "low", maxTokens: 8000, system: `Sınav sorusu görsellerini aynen yazıya geçirirsin. Soruyu çözme, düzeltme, ekleme yapma.\n${STYLE}\nŞekil ya da resim varsa metinde yerine "[Şekil: kısa betimleme]" yaz. Okunamayan bölüm için "uyari" alanını doldur ve güveni düşür. "cevap" yalnızca görselde işaretli ya da yazılıysa doldurulur, yoksa boş kalır.`,
-    parts: [{ image, mime: "image/png" }, { text: "GOREV:METIN\nBu sorunun metnini ve şıklarını çıkar. Baştaki soru numarasını yazma." }], schema: obj({ metin: S, tur: qProps.tur, secenekler: arr(S), cevap: S, tablo: arr(arr(S)), guven: { type: "number" }, uyari: S }) }, { ...who, credits: 1 },
-    (d) => z.object({ metin: z.string().min(1), tur: outZ.shape.sorular.element.shape.tur, secenekler: z.array(z.string()).max(5), cevap: z.string(), tablo: z.array(z.array(z.string())), guven: z.number(), uyari: z.string() }).parse(d));
-}

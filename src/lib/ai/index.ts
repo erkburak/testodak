@@ -31,7 +31,7 @@ export async function ask<T>(task: Task, req: Omit<AiRequest, "model">, who: Who
     } catch (e) { last = e; if (e instanceof AiError) { i = e.input || i; o = e.output || o; } await log(false, String((e as Error).message).slice(0, 500)); }
   }
   console.error("AI başarısız:", (last as Error)?.message);
-  throw new AppError("Yapay zekâ servisi şu an yanıt veremedi. Harcanan kredi iade edildi; biraz sonra tekrar deneyin.", 502);
+  throw new AppError("Yapay zekâ servisi şu an yanıt veremedi. Kullandığınız soru hakkı geri verildi; biraz sonra tekrar deneyin.", 502);
 }
 /** Günlük maliyet ya da kullanıcı isteği eşiği aşılırsa yöneticilere günde bir kez bildirim gönderir. */
 async function warnCost(userId: string | null) {

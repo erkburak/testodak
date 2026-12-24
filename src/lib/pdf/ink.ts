@@ -239,3 +239,14 @@ export function estimateSkew(ink: InkGrid): number {
   for (let d = best - 0.4; d <= best + 0.4; d += 0.1) { const s = score(d); if (s > bs) { bs = s; best = d; } }
   return Math.abs(best) < 0.12 ? 0 : best;
 }
+
+/** Ortadaki boş oluğun yeri (pt); yoksa 0. */
+export function scanGutter(ink: InkGrid): number {
+  const { cols, rows, data } = ink;
+  let used = 0;
+  const n = new Uint32Array(cols);
+  for (let y = 0; y < rows; y++) { let any = 0; for (let x = 0; x < cols; x++) if (data[y * cols + x]) { n[x]++; any = 1; } used += any; }
+  let run = 0, len = 0, end = 0;
+  for (let x = Math.floor(cols * 0.42); x < cols * 0.58; x++) { if (n[x] < used * 0.13) { if (++run > len) { len = run; end = x; } } else run = 0; }
+  return len * CELL >= 6 ? (end - len / 2) * CELL : 0;
+}
