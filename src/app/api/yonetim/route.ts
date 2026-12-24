@@ -1,13 +1,17 @@
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AppError, api, body, logEvent } from "@/lib/api";
 import { listModels, type Kind } from "@/lib/ai/providers";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { json, sql } from "@/lib/db";
+import { SATIRLAR } from "@/lib/plan-sinir";
 const kind = z.enum(["gemini", "openai", "anthropic"]), int = z.number().int().min(0).max(1e7), usd = z.number().min(0).max(10000).nullable(), id = z.uuid(), task = z.enum(["soru_uretimi", "gorsel_analiz", "dogrulama"]);
+// Alanlar tek tanımdan türetilir; yeni bir sınır eklenince form, tablo ve denetim birlikte değişir.
+const limitSema = z.object({ online: z.boolean(), optik: z.boolean(), ...Object.fromEntries(SATIRLAR.map((s) => [s.k, s.tur === "acik" ? z.boolean() : z.number(`${s.ad}: sayı yazın.`).int(`${s.ad}: tam sayı yazın.`).min(s.enAz ?? 0, `${s.ad} en az ${s.enAz ?? 0} olabilir.`).max(s.enCok ?? 1e6, `${s.ad} en fazla ${s.enCok ?? 1e6} olabilir.`)])) });
 const input = z.discriminatedUnion("islem", [
   z.object({ islem: z.literal("ai.anahtar"), kind, key: z.string().trim().min(10, "Anahtar çok kısa.").max(400) }), z.object({ islem: z.literal("ai.sil"), kind }), z.object({ islem: z.literal("ai.sina"), kind }), z.object({ islem: z.literal("ai.aktif"), kind, active: z.boolean() }), z.object({ islem: z.literal("ai.modeller"), kind }),
   z.object({ islem: z.literal("model.ekle"), kind, model: z.string().trim().min(1).max(120), name: z.string().trim().min(1).max(120), input: usd, output: usd }), z.object({ islem: z.literal("model.guncelle"), id, input: usd, output: usd, active: z.boolean() }), z.object({ islem: z.literal("model.sil"), id }), z.object({ islem: z.literal("gorev"), task, model: id.nullable(), fallback: id.nullable() }),
-  z.object({ islem: z.literal("plan"), code: z.string(), name: z.string().trim().min(1).max(60), description: z.string().max(300), price: z.number().min(0).max(100000).nullable(), monthly: int, limits: z.object({ maks_sinav: int, maks_pdf_sayfa: z.number().int().min(1).max(200), kitapcik: z.boolean(), filigransiz: z.boolean(), online: z.boolean().default(false), optik: z.boolean().default(false), rapor: z.boolean().default(false) }), features: z.array(z.string().max(120)).max(12), active: z.boolean() }),
+  z.object({ islem: z.literal("plan"), code: z.string(), name: z.string().trim().min(1).max(60), description: z.string().max(300), price: z.number().min(0).max(100000).nullable(), monthly: int, limits: limitSema, features: z.array(z.string().max(120)).max(12), active: z.boolean() }),
   z.object({ islem: z.literal("ayar.misafir"), value: z.object({ acik: z.boolean(), gunluk: z.number().int().min(1).max(100), maks_mb: z.number().min(1).max(4), maks_sayfa: z.number().int().min(1).max(10), maks_soru: z.number().int().min(1).max(10) }) }), z.object({ islem: z.literal("ayar.uyari"), value: z.object({ gunluk_maliyet_usd: z.number().min(0), kullanici_gunluk_istek: int }) }),
   z.object({ islem: z.literal("kullanici.durum"), user: id, status: z.enum(["aktif", "askida"]) }), z.object({ islem: z.literal("abonelik"), user: id, plan: z.string(), months: z.number().int().min(1).max(36) }),
   z.object({ islem: z.literal("kurum.ekle"), name: z.string().trim().min(2).max(160), city: z.string().trim().max(80) }), z.object({ islem: z.literal("kurum.aktif"), id, active: z.boolean() }),
@@ -28,7 +32,7 @@ export const POST = api(async (req, { user }) => {
     case "model.guncelle": await sql`update ai_models set input_usd = ${b.input}, output_usd = ${b.output}, active = ${b.active} where id = ${b.id}`; return log(b);
     case "model.sil": await sql`delete from ai_models where id = ${b.id}`; return log(b);
     case "gorev": if (b.model && b.model === b.fallback) throw new AppError("Yedek model asıl modelden farklı olmalı."); await sql`update ai_task_models set model_id = ${b.model}, fallback_model_id = ${b.fallback} where task = ${b.task}`; return log(b);
-    case "plan": if (b.code === "ucretsiz" && (b.price !== 0 || !b.active)) throw new AppError("Ücretsiz plan kapatılamaz ve ücretlendirilemez."); await sql`update plans set name = ${b.name}, description = ${b.description}, price_monthly = ${b.price}, monthly_credits = ${b.monthly}, limits = ${json(b.limits)}, features = ${b.features}, active = ${b.active} where code = ${b.code}`; return log({ plan: b.code });
+    case "plan": if (b.code === "ucretsiz" && (b.price !== 0 || !b.active)) throw new AppError("Ücretsiz plan kapatılamaz ve ücretlendirilemez."); await sql`update plans set name = ${b.name}, description = ${b.description}, price_monthly = ${b.price}, monthly_credits = ${b.monthly}, limits = ${json(b.limits)}, features = ${b.features}, active = ${b.active} where code = ${b.code}`; revalidatePath("/"); return log(b);
     case "ayar.misafir": case "ayar.uyari": await sql`update system_settings set value = ${json(b.value)} where key = ${b.islem.slice(5)}`; return log(b.value);
     case "kullanici.durum": if (b.user === user.id) throw new AppError("Kendi hesabınızı askıya alamazsınız."); await sql`update profiles set status = ${b.status} where id = ${b.user}`; return log(b);
     case "abonelik": await sql.begin(async (tx) => {

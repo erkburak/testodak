@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { AppError, body, ipKey, limit, publicApi } from "@/lib/api";
 import { json, sql } from "@/lib/db";
+import { katilimciSiniri } from "@/lib/kullanim";
 import { clearSeat, seat, setSeat, studentState } from "@/lib/katil";
 import { checkPassword, cleanCode, finish, onlineByCode, resumeHash, saveAnswers } from "@/lib/online";
 import { deadline, GRACE, phase, validAnswer } from "@/lib/online-tip";
@@ -26,7 +27,7 @@ export const POST = publicApi(async (req, { params }) => {
   await limit(`katil:${ip}`, 400, 600);
   if (o.password_hash && !checkPassword(b.password ?? "", o.password_hash)) { await limit(`sifre:${o.id}:${ip}`, 80, 600, "Çok fazla yanlış şifre denendi. Biraz bekleyin."); throw new AppError("Sınav şifresi yanlış."); }
   const h = await setSeat(o.code);
-  try { await sql`insert into examination_participants ${sql({ online_exam_id: o.id, owner_id: o.owner_id, full_name: b.name, student_no: (o.ask_no && b.no) || null, class_name: (o.ask_class && b.cls) || null, token_hash: h, seed: randomInt(1, 2 ** 31 - 1), started_at: new Date(), last_seen_at: new Date() })}`; }
+  try { await sql.begin(async (tx) => { await tx`select 1 from online_examinations where id = ${o.id} for no key update`; await katilimciSiniri(tx, o.id, o.owner_id); await tx`insert into examination_participants ${tx({ online_exam_id: o.id, owner_id: o.owner_id, full_name: b.name, student_no: (o.ask_no && b.no) || null, class_name: (o.ask_class && b.cls) || null, token_hash: h, seed: randomInt(1, 2 ** 31 - 1), started_at: new Date(), last_seen_at: new Date() })}`; }); }
   catch (e) { await clearSeat(o.code); if ((e as { code?: string }).code === "23505") throw new AppError("Bu numarayla sınava zaten girilmiş. Başka cihazdan sürdürmek için öğretmeninizden devam kodu isteyin.", 409); throw e; }
   return studentState(o);
 });

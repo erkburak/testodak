@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AppError, api, body, limit, uuid } from "@/lib/api";
 import { json, withUser } from "@/lib/db";
 import { sniff } from "@/lib/dosya";
+import { optikSiniri } from "@/lib/kullanim";
 import { blocking, issues, sheets } from "@/lib/optik/not";
 import { answersSchema, checkScan, formHead, loadForm, needPlan, saveResults } from "@/lib/optik/sunucu";
 import { putFile, removeFiles } from "@/lib/storage";
@@ -17,7 +18,7 @@ export const POST = api(async (req, { user, params, token }) => {
     const r = await withUser(user.id, async (tx) => {
       await tx`select 1 from optical_forms where id = ${id} for update`; const [n] = await tx`select count(*)::int as n from optical_scans where form_id = ${id}`; if (n.n >= 2000) throw new AppError("Bir formda en fazla 2000 kâğıt saklanabilir.");
       // Aynı kâğıt ikinci kez okutulursa yeni kayıt açılmaz.
-      if (b.number) dup = (await tx`select id from optical_scans where form_id = ${id} and student_no = ${b.number} and (reading->>'raw' = ${b.answers.join("|")})`)[0]?.id ?? null; if (dup) return;
+      if (b.number) dup = (await tx`select id from optical_scans where form_id = ${id} and student_no = ${b.number} and (reading->>'raw' = ${b.answers.join("|")})`)[0]?.id ?? null; if (dup) return; await optikSiniri(tx, user);
       const [p] = b.number && !b.number.includes("?") ? await tx`select student_name, class_name from optical_scans where student_no = ${b.number} and student_name is not null order by created_at desc limit 1` : [], ok = !issues(f.layout, reading).length;
       await tx`insert into optical_scans (id, form_id, owner_id, path, reading, confidence, status, student_no, student_name, class_name) values (${sid}, ${id}, ${user.id}, ${path}, ${json({ booklet: reading.booklet, answers: b.answers, conf: b.conf, raw: b.answers.join("|") })}, ${b.confidence}, ${ok ? "tamam" : "bekliyor"}, ${b.number || null}, ${p?.student_name ?? null}, ${p?.class_name ?? null})`; await saveResults(tx, user.id, f, sid);
     });

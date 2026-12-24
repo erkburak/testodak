@@ -7,6 +7,8 @@
   --animate-in: giris 0.22s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 @keyframes giris { from { opacity: 0; transform: translateY(6px); } }
+/* İki vuruş, kısa dinlenme */
+@keyframes kalp { 0%, 42%, 100% { transform: scale(1); } 12% { transform: scale(1.26); } 22% { transform: scale(1.02); } 32% { transform: scale(1.18); } }
 @layer base {
   html { color-scheme: light; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
   body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); line-height: 1.55; }
@@ -19,6 +21,7 @@
 @layer components {
   .alan { @apply block w-full rounded-[10px] border border-line2 bg-white px-3 py-2 text-[15px] text-ink placeholder:text-faint/70 focus:border-pine focus:outline-none focus:ring-3 focus:ring-pine/15 disabled:bg-paper disabled:text-faint; min-height: 42px; }
   textarea.alan { min-height: 92px; }
+  .kalp { animation: kalp 1.3s ease-in-out infinite; transform-origin: center; }
   .kart { @apply rounded-2xl border border-line bg-card shadow-card; }
   /* Panel zemini: silik defter çizgileri ve kenar çizgisi */
   .defter { --kenar: 0.5rem; background-image: linear-gradient(90deg, rgb(207 63 89 / 0.16) 0 0), linear-gradient(transparent calc(100% - 1px), rgb(46 98 150 / 0.11) 0); background-size: 1px 100%, 100% 32px; background-position: var(--kenar) 0, 0 0; background-repeat: no-repeat, repeat; }

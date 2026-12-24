@@ -6,6 +6,7 @@ import type { CurrentUser } from "./auth";
 import { mac } from "./crypto";
 import { json, sql, withUser, type Tx } from "./db";
 import { AppError } from "./errors";
+import { onlineSiniri } from "./kullanim";
 import { deadline, gradeAll, GRACE, phase, type OnlineQ, type Result, type Show } from "./online-tip";
 import { loadExam } from "./sinav-veri";
 import { extraSchema, questionIssues } from "./soru";
@@ -23,10 +24,12 @@ export const windowSchema = z.object({ starts_at: date, ends_at: date, duration_
 export const checkWindow = (v: { starts_at: Date | null; ends_at: Date | null }) => { if (v.ends_at && +v.ends_at <= Date.now()) throw new AppError("Bitiş zamanı geçmiş bir an olamaz."); if (v.starts_at && v.ends_at && v.ends_at <= v.starts_at) throw new AppError("Bitiş zamanı başlangıçtan sonra olmalı."); };
 export const passwordSchema = z.string().trim().min(4, "Sınav şifresi en az 4 karakter olmalı.").max(60);
 export const publishSchema = windowSchema.extend({ exam_id: z.uuid(), password: passwordSchema.nullable(), shuffle_questions: z.boolean(), shuffle_options: z.boolean(), ask_no: z.boolean(), ask_class: z.boolean() });
+export const GELISMIS = "Sınav şifresi ve karıştırma, gelişmiş test ayarlarıdır; ücretli paketlerde kullanılabilir.";
 /** Soruları ve görsellerini dondurup sınavı açar. Sonraki düzenlemeler açık oturumu etkilemez. */
 export async function publish(u: CurrentUser, token: string, v: z.output<typeof publishSchema>) {
   if (!u.limits.online) throw new AppError("Online sınav ücretli paketlerde kullanılabilir.", 402);
-  checkWindow(v); const e = await withUser(u.id, (tx) => loadExam(tx, v.exam_id));
+  if (!u.limits.gelismis && (v.password || v.shuffle_questions || v.shuffle_options)) throw new AppError(GELISMIS, 402);
+  checkWindow(v); const e = await withUser(u.id, async (tx) => { await onlineSiniri(tx, u); return loadExam(tx, v.exam_id); });
   if (!e.items.length) throw new AppError("Sınavda soru yok. Önce soru ekleyin.");
   if (e.items.length > 200) throw new AppError("Online sınavda en fazla 200 soru olabilir.");
   const bad = e.items.map((x, i) => ({ n: i + 1, m: questionIssues(x.q) })).filter((x) => x.m.length);
@@ -40,6 +43,7 @@ export async function publish(u: CurrentUser, token: string, v: z.output<typeof 
   const files: Buffer[] = []; for (let i = 0; i < paths.length; i += 5) files.push(...await Promise.all(paths.slice(i, i + 5).map(async (p) => sharp(await getFile(token, p)).resize({ width: 1500, withoutEnlargement: true }).webp({ quality: 86 }).toBuffer())));
   for (let t = 0; ; t++) try {
     return await withUser(u.id, async (tx) => {
+      await onlineSiniri(tx, u); // görseller hazırlanırken başka bir sınav açılmış olabilir
       const code = newCode(), [o] = await tx`insert into online_examinations ${tx({ exam_id: e.id, owner_id: u.id, code, title: e.title, grade: e.grade, subject: e.subject, questions: json(questions), password_hash: v.password ? hashPassword(v.password) : null, starts_at: v.starts_at, ends_at: v.ends_at, duration_min: v.duration_min, shuffle_questions: v.shuffle_questions, shuffle_options: v.shuffle_options, show_result: v.show_result, ask_no: v.ask_no, ask_class: v.ask_class, status: "yayinda" } as never)} returning id`;
       for (const [idx, data] of files.entries()) await tx`insert into online_exam_images (online_exam_id, idx, owner_id, mime, data) values (${o.id}, ${idx}, ${u.id}, 'image/webp', ${data})`;
       return { id: o.id as string, code };

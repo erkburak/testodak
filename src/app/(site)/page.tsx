@@ -13,7 +13,7 @@ const FAQ = [
   ["Sorunun orijinal görseli kaybolur mu?", "Hayır. Her sorunun kırpılmış görseli saklanır. Metne çevirdiğiniz soruda bile orijinale dönebilir, sınavda görseli ya da metni kullanmayı seçebilirsiniz."],
   ["Yapay zekânın yazdığı sorulara güvenebilir miyim?", "Test sorularının cevapları ikinci bir istekle yeniden çözdürülür, uyuşmayanlar işaretlenir. Bu, hatayı azaltır ama sıfırlamaz. Soruları sınava almadan önce mutlaka gözden geçirin."],
   ["Yüklediğim sınavları başkaları görür mü?", "Hayır. Belgeleriniz ve soru bankanız yalnızca hesabınızdan erişilebilir. Yapay zekâ kullandığınızda ilgili içerik, soruyu yazması için yapay zekâ sağlayıcısına gönderilir."],
-  ["Aylık yapay zekâ sorusu ne demek?", "Her pakette yapay zekâya yazdırabileceğiniz soru sayısı bellidir: Öğretmen paketinde ayda 40, Öğretmen Pro paketinde ayda 80. Üretilemeyen soru sayılmaz, hak her ay yenilenir. Soru kırpma, ders notu ve sınav hazırlama bu sayıdan düşmez."],
+  ["Aylık yapay zekâ sorusu ne demek?", "Her pakette yapay zekâya yazdırabileceğiniz aylık soru sayısı bellidir; fiyat tablosunda görebilirsiniz. Üretilemeyen soru sayılmaz, hak her ay yenilenir. Soru kırpma, ders notu ve sınav hazırlama bu sayıdan düşmez."],
   ["Öğrenciler online sınav için hesap açacak mı?", "Hayır. Sizin verdiğiniz kod ya da bağlantıyla girer, adını yazıp başlar. Yazılı cevaplardan beklenen yanıtla birebir aynı olmayanlar size gösterilir, kendiliğinden yanlış sayılmaz."],
   ["Optik okuma için özel cihaz gerekir mi?", "Hayır. Formu normal yazıcıdan A4 kâğıda basar, telefonunuzun kamerasıyla ya da taranmış PDF ile okutursunuz. Emin olunamayan işaretler cevap sayılmaz, size gösterilir."]];
 export default async function Page() {

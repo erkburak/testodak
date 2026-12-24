@@ -17,10 +17,11 @@
 | AI soru üretimi, görselden metin çıkarma | Kod hazır; **gerçek sağlayıcı anahtarıyla henüz sınanmadı** |
 | Google ile giriş | Kod hazır; Supabase'de sağlayıcı açılınca düğme görünür |
 | İşlem e-postaları (hoş geldin, ödeme…) | Yalnızca şablonlar hazır; gönderim bağlanmadı |
-| Online sınav: kodla katılım, süre, otomatik kayıt ve puanlama, elle değerlendirme, CSV | Çalışıyor (yerel ortamda sınandı; ücretli paketlerde açık) |
+| Online sınav: kodla katılım, süre, otomatik kayıt ve puanlama, elle değerlendirme, CSV | Çalışıyor (yerel ortamda sınandı; her pakette açık, sınırları pakete göre) |
 | Optik form, kamerayla ve toplu okuma, düzeltme, puanlama, CSV | Çalışıyor (yapay bozulmuş görüntülerle sınandı; gerçek baskı ve telefonla denenmeli) |
 | Raporlar: sınıf, soru, konu, kazanım, öğrenci gelişimi; PDF, Excel, öğrenci belgeleri | Çalışıyor (yerel ortamda sınandı; dosya indirme ücretli paketlerde açık) |
-| Paketler: Ücretsiz (ayda 5 AI sorusu), Öğretmen 99 TL (40), Öğretmen Pro 149 TL (80) | Tanımlı; ödeme bağlanana kadar yönetim panelinden verilir |
+| Paketler: Ücretsiz (ayda 5 AI sorusu), Pro 99 TL (40), Kurumsal 149 TL (80) | Tanımlı; ödeme bağlanana kadar yönetim panelinden verilir |
+| Paket sınırları (soru, aylık sınav, optik kâğıt, katılımcı, eş zamanlı online sınav, gelişmiş ayarlar) | Çalışıyor; Yönetim > Planlar ekranından değişir, tanımı `src/lib/plan-sinir.ts` |
 | iyzico ile ödeme | P1, yapılmadı |
 | Kurum yönetimi, ortak soru bankası | P2, yalnızca veritabanı temeli var |
 

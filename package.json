@@ -17,7 +17,8 @@
     "test:not": "node scripts/yerel/not.mjs",
     "test:online": "node scripts/yerel/online.mjs",
     "test:optik": "tsx --conditions=react-server scripts/yerel/optik.ts",
-    "test:rapor": "tsx --conditions=react-server scripts/yerel/rapor.ts"
+    "test:rapor": "tsx --conditions=react-server scripts/yerel/rapor.ts",
+    "test:sinir": "node scripts/yerel/sinir.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

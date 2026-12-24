@@ -28,7 +28,7 @@ describe.skipIf(!up)("RLS", () => {
     await expect(as(a, (tx) => tx`update profiles set role = 'yonetici' where id = ${a}`)).rejects.toThrow(/permission/);
     await expect(as(a, (tx) => tx`update credit_balances set extra_credits = 999 where user_id = ${a}`)).rejects.toThrow(/permission/);
     await expect(as(a, (tx) => tx`select credit_grant(${a}, 100, 'yonetici', 'k', '')`)).rejects.toThrow(/permission/);
-    await expect(as(a, (tx) => tx`update subscriptions set plan_code = 'kurum' where user_id = ${a}`)).rejects.toThrow(/permission/);
+    await expect(as(a, (tx) => tx`update subscriptions set plan_code = 'ogretmen_pro' where user_id = ${a}`)).rejects.toThrow(/permission/);
   });
   it("AI anahtarları ve misafir verileri kapalıdır", async () => {
     for (const t of ["ai_providers", "ai_usage_logs", "guest_sessions", "system_settings", "activity_logs"]) await expect(as(a, (tx) => tx`select * from ${tx(t)}`)).rejects.toThrow(/permission/);
@@ -63,7 +63,7 @@ describe.skipIf(!up)("aylık AI sorusu hakkı", () => {
     expect(await bal(a)).toBe(start);
   });
   it("eşzamanlı isteklerde bakiye eksiye düşmez", async () => {
-    await sql`update subscriptions set plan_code = 'kurum' where user_id = ${b}`;
+    await sql`update subscriptions set plan_code = 'ogretmen_pro' where user_id = ${b}`;
     await sql`update credit_balances set plan_credits = 6, extra_credits = 4 where user_id = ${b}`;
     const r = await Promise.all(Array.from({ length: 6 }, () => spend(b, 3, crypto.randomUUID())));
     expect(r.filter((x) => x === "tamam")).toHaveLength(3);

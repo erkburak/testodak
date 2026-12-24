@@ -3,6 +3,7 @@ import { AppError } from "./errors";
 import type { CurrentUser } from "./auth";
 import { sql, withUser, type Tx } from "./db";
 import type { BookletItem } from "./booklet";
+import { sinavSiniri, soruSiniri } from "./kullanim";
 import { loadQuestions } from "./sorular";
 import { acilisBasligi, examSettings, type ExamSettings } from "./sinav";
 import type { Question } from "./soru";
@@ -18,7 +19,7 @@ export const toBooklet = (i: ExamItem): BookletItem => ({ id: i.q.id, type: i.q.
 interface NewExam { title: string; grade: number | null; subject: string | null; duration: number | null; ids: string[]; points?: number | null; groups?: Map<string, string>; settings?: Partial<ExamSettings> }
 export const createExam = (u: CurrentUser, v: NewExam) => withUser(u.id, (tx) => createExamTx(tx, u, v));
 export async function createExamTx(tx: Tx, u: CurrentUser, v: NewExam) {
-    if (u.limits.maks_sinav) { await tx`select pg_advisory_xact_lock(hashtext(${u.id}))`; const [n] = await tx`select count(*)::int as n from examinations`; if (n.n >= u.limits.maks_sinav) throw new AppError(`${u.planName} planında en fazla ${u.limits.maks_sinav} sınav saklanabilir. Eski bir sınavı silebilir ya da planınızı yükseltebilirsiniz.`, 402); }
+    soruSiniri(u, new Set(v.ids).size); await sinavSiniri(tx, u);
     const [t] = await tx`select t.exam_defaults, t.institution_name, t.logo_path from teacher_settings t`;
     const s = examSettings.parse({ bosluk: 15, ...(t?.exam_defaults ?? {}), ...acilisBasligi(t?.exam_defaults, t?.institution_name ?? "", u.name), ...v.settings });
     const [e] = await tx`insert into examinations (owner_id, title, grade, subject, duration_min, settings) values (${u.id}, ${v.title}, ${v.grade}, ${v.subject}, ${v.duration}, ${sql.json(s as never)}) returning id`;
