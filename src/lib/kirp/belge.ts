@@ -101,19 +101,19 @@ export function asiliNumara(ink: InkGrid, t: Box): Box | null {
   if (blank * CELL < 3.5 || (x1 - end) * CELL < 60) return null; const b = tightBox(ink, { x: t.x, y: t.y, w: (end - x0) * CELL, h: t.h });
   return b && b.w >= 3 && b.w <= 26 && b.h >= 4 && b.h <= 16 && b.y - t.y < 40 && t.h > b.h * 1.8 ? b : null;
 }
-/** Seçilen alanı baskı çözünürlüğünde çizer, çevresindeki boşluğu atar. Alanda içerik yoksa null döner. */
-export async function kirp(b: Belge, no: number, sel: Box): Promise<Kirpim | null> {
+/** Seçilen alanı baskı çözünürlüğünde çizer, çevresindeki boşluğu atar. Alanda içerik yoksa null döner. kesin: sınır zaten hesaplanmıştır, olduğu gibi kesilir. */
+export async function kirp(b: Belge, no: number, sel: Box, kesin = false): Promise<Kirpim | null> {
   // Fotoğrafın kendi çözünürlüğü korunur; çok büyükse sınırlanır.
   const scale = b.bmp ? Math.min(b.bmp.width / 595, 2 * K, 5000 / Math.max(sel.w, sel.h)) : K, r = ciz(b, no, sel, scale), [words] = await Promise.all([kelimeler(b, no).catch(() => []), r.done]);
   const { width: W, height: H } = r.canvas, px = r.canvas.getContext("2d")!.getImageData(0, 0, W, H).data, ink = b.bmp ? fotoMurekkep(px, W, H, sel.w, sel.h) : buildInk(px, W, H, sel.w, sel.h);
-  if (b.pdf) {
+  if (b.pdf && !kesin) {
     const page = b.pages[no - 1], [tpl, renk] = await Promise.race([Promise.all([sablonBul(b, no), solukRenkler(b, no)]), new Promise<[null, null]>((x) => setTimeout(() => x([null, null]), 6000))]), full = ink.data.slice();
     if (tpl && Math.abs(tpl.w - page.w) + Math.abs(tpl.h - page.h) < 1) sablonSil(ink, sel, tpl);
     // Filigranın kenar pikselleri komşu tonlara düşer; onun rengine bitişik soluk hücreler de sayılmaz.
     if (renk) { const D = ink.data, C = ink.cols, hit = new Uint8Array(D.length); for (let i = 0; i < D.length; i++) if (D[i] >= 64 && renk.has(D[i] & 63)) hit[i] = 1; for (let i = 0; i < D.length; i++) if (hit[i] || (D[i] >= 64 && (hit[i - 1] || hit[i + 1] || hit[i - C] || hit[i + C]))) D[i] = 0; }
     if (!ink.data.some(Boolean)) ink.data = full;
   }
-  dropIsolated(ink); const t0 = tightBox(ink, { x: 0, y: 0, w: sel.w, h: sel.h }), t = t0 && kenarCizgisi(ink, t0); if (!t || t.w < 4 || t.h < 4) return null;
+  if (!kesin) dropIsolated(ink); const t0 = kesin ? { x: 0, y: 0, w: sel.w, h: sel.h } : tightBox(ink, { x: 0, y: 0, w: sel.w, h: sel.h }), t = kesin ? t0 : t0 && kenarCizgisi(ink, t0); if (!t || t.w < 4 || t.h < 4) return null;
   const x0 = Math.max(0, t.x - PAD), y0 = Math.max(0, t.y - PAD), box = { x: sel.x + x0, y: sel.y + y0, w: Math.min(sel.w, t.x + t.w + PAD) - x0, h: Math.min(sel.h, t.y + t.h + PAD) - y0 };
   const c = document.createElement("canvas"); c.width = Math.round(box.w * scale); c.height = Math.round(box.h * scale); const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); if (b.bmp) { const im = new ImageData(px, W, H); beyazlat(im.data, W, H); r.canvas.getContext("2d")!.putImageData(im, 0, 0); }
   g.drawImage(r.canvas, -Math.round(x0 * scale), -Math.round(y0 * scale));
@@ -121,10 +121,10 @@ export async function kirp(b: Belge, no: number, sel: Box): Promise<Kirpim | nul
   const asili = (n: Box | null): NumBox | null => { if (!n) return null; /* Kutu rakamı değil satırı kaplar; yeni numara metinle aynı boyda yazılır. */ const u = n.h * 0.3, x = Math.max(0, (n.x - 1 - x0) / box.w), y = Math.max(0, (n.y - u - y0) / box.h); return { x, y, w: Math.min(1 - x, (n.w + 2) / box.w), h: Math.min(1 - y, (n.y + n.h + u - y0) / box.h - y) }; };
   return { blob: await kodla(c), w: Math.round(box.w * K), h: Math.round(box.h * K), num: m ? numberBox(c, { words: own }, box, scale, +m[1]) : raw ? null : asili(asiliNumara(ink, t)), body: ok ? raw.replace(m?.[0] ?? "", "").trim().slice(0, 8000) : "", box };
 }
-/** Sayfa ya da sütun değiştiren sorunun devamını alta ekler. */
-export async function altaEkle(a: Pick<Kirpim, "blob" | "w" | "h" | "num" | "body">, b: Kirpim): Promise<Omit<Kirpim, "box">> {
+/** Sayfa ya da sütun değiştiren sorunun devamını alta ekler. ust: üstteki parça ortak metindir, numara alttaki soruya aittir. */
+export async function altaEkle(a: Pick<Kirpim, "blob" | "w" | "h" | "num" | "body">, b: Pick<Kirpim, "blob" | "w" | "h" | "num" | "body">, ust = false): Promise<Omit<Kirpim, "box">> {
   const [p, q] = await Promise.all([createImageBitmap(a.blob), createImageBitmap(b.blob)]), k = p.width / a.w, gap = Math.round(14 * k), qw = Math.round(b.w * k), qh = Math.round(b.h * k), c = document.createElement("canvas"); c.width = Math.max(p.width, qw); c.height = p.height + gap + qh;
   const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; g.drawImage(p, 0, 0); g.drawImage(q, 0, p.height + gap, qw, qh);
-  const num = a.num && { x: (a.num.x * p.width) / c.width, w: (a.num.w * p.width) / c.width, y: (a.num.y * p.height) / c.height, h: (a.num.h * p.height) / c.height }; p.close(); q.close();
+  const alt = p.height + gap, num = ust ? b.num && { x: (b.num.x * qw) / c.width, w: (b.num.w * qw) / c.width, y: (alt + b.num.y * qh) / c.height, h: (b.num.h * qh) / c.height } : a.num && { x: (a.num.x * p.width) / c.width, w: (a.num.w * p.width) / c.width, y: (a.num.y * p.height) / c.height, h: (a.num.h * p.height) / c.height }; p.close(); q.close();
   return { blob: await kodla(c), w: Math.round(c.width / k), h: Math.round(c.height / k), num, body: [a.body, b.body].filter(Boolean).join("\n") };
 }

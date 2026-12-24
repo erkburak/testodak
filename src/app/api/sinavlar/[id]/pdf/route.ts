@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { akis } from "@/lib/akis";
 import { AppError, api, limit, uuid } from "@/lib/api";
 import { withUser } from "@/lib/db";
 import { renderExam, type PdfItem } from "@/lib/exam-pdf/render";
@@ -15,7 +16,7 @@ export const GET = api(async (req, { user, params, token }) => {
   const pro = user.limits.filigransiz, settings = pro ? e.settings : { ...e.settings, filigran: "", logo: false }, logo = settings.logo && logoPath ? await getFile(token, logoPath).catch(() => null) : null;
   const items = (c: string): PdfItem[] => { const b = e.booklets.find((x) => x.code === c); if (!c) return e.items.map((i) => ({ q: i.q, points: i.points, optionOrder: "", answer: i.q.answer })); if (!b) throw new AppError("Bu kitapçık bulunamadı. Kitapçıkları yeniden oluşturun.", 404); return b.rows.map((r) => { const i = e.items.find((x) => x.q.id === r.question_id); if (!i) throw new AppError("Sorular değişmiş. Kitapçıkları yeniden oluşturun."); return { q: i.q, points: i.points, optionOrder: r.option_order, answer: i.q.type === "coktan_secmeli" ? r.answer : i.q.answer }; }); };
   const make = (c: string, mode: "sinav" | "anahtar") => renderExam({ title: e.title, grade: e.grade, subject: e.subject, duration: e.duration_min, settings, items: items(c), booklet: c || undefined, images, logo, brand: !pro, mode }), name = slug(e.title);
-  if (kind === "zip") { const z = new JSZip(), codes = e.booklets.length ? e.booklets.map((b) => b.code) : [""]; for (const c of codes) { const n = c ? `${name}-${c.toLowerCase()}-kitapcigi` : name; z.file(`${n}.pdf`, await make(c, "sinav")); if (e.settings.cevapAnahtari) z.file(`${n}-cevap-anahtari.pdf`, await make(c, "anahtar")); } return new Response(new Uint8Array(await z.generateAsync({ type: "uint8array", compression: "STORE" })), { headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${name}.zip"`, "cache-control": "no-store" } }); }
+  if (kind === "zip") { const z = new JSZip(), codes = e.booklets.length ? e.booklets.map((b) => b.code) : [""]; for (const c of codes) { const n = c ? `${name}-${c.toLowerCase()}-kitapcigi` : name; z.file(`${n}.pdf`, await make(c, "sinav")); if (e.settings.cevapAnahtari) z.file(`${n}-cevap-anahtari.pdf`, await make(c, "anahtar")); } return akis(await z.generateAsync({ type: "uint8array", compression: "STORE" }), { "content-type": "application/zip", "content-disposition": `attachment; filename="${name}.zip"`, "cache-control": "no-store" }); }
   const f = `${name}${code ? `-${code.toLowerCase()}-kitapcigi` : ""}${kind === "anahtar" ? "-cevap-anahtari" : ""}.pdf`;
-  return new Response(new Uint8Array(await make(code, kind === "anahtar" ? "anahtar" : "sinav")), { headers: { "content-type": "application/pdf", "content-disposition": `${p.get("indir") ? "attachment" : "inline"}; filename="${f}"`, "cache-control": "no-store" } });
+  return akis(await make(code, kind === "anahtar" ? "anahtar" : "sinav"), { "content-type": "application/pdf", "content-disposition": `${p.get("indir") ? "attachment" : "inline"}; filename="${f}"`, "cache-control": "no-store" });
 });

@@ -15,7 +15,7 @@ const T = {
   "eposta-dogrulama": ["E-posta adresinizi doğrulayın", "Hesabınızı açmak için aşağıdaki düğmeye tıklayın.", "E-postamı doğrula", link("email"), "Bu hesabı siz açmadıysanız e-postayı dikkate almayın."],
   "sifre-sifirlama": ["Şifrenizi yenileyin", "Yeni şifre belirlemek için aşağıdaki düğmeye tıklayın. Bağlantı kısa süre geçerlidir.", "Yeni şifre belirle", link("recovery"), "Bu isteği siz yapmadıysanız şifreniz değişmez, e-postayı silebilirsiniz."],
   "eposta-degistirme": ["Yeni e-posta adresinizi onaylayın", "Hesabınızın e-posta adresini değiştirmek için onay verin.", "Değişikliği onayla", link("email_change"), "Bu isteği siz yapmadıysanız şifrenizi değiştirin."],
-  "hos-geldin": ["Hoş geldiniz, {{ad}}", "Hesabınız hazır. Bir sınav PDF’i yükleyin, sorular tek tek ayrılıp bankanıza gelsin.", "İlk PDF’i yükle", `${S}/panel/pdf`, F],
+  "hos-geldin": ["Hoş geldiniz, {{ad}}", "Hesabınız hazır. Bir sınav PDF’i açın, soruları seçin, kâğıdınız hazır olsun.", "İlk sınavımı hazırla", `${S}/panel/soru-kirp`, F],
   "abonelik-basladi": ["{{plan}} planınız başladı", "Planınız {{bitis}} tarihine kadar geçerli. Aylık {{kredi}} kredi hesabınıza tanımlandı.", "Aboneliğimi gör", `${S}/panel/abonelik`, F],
   "odeme-basarili": ["Ödemeniz alındı", "{{tutar}} tutarındaki ödemeniz {{tarih}} tarihinde onaylandı.", "Ödeme geçmişim", `${S}/panel/abonelik`, F],
   "odeme-basarisiz": ["Ödemeniz tamamlanamadı", "{{tutar}} tutarındaki ödeme alınamadı. Kart bilgilerinizi kontrol edip yeniden deneyebilirsiniz.", "Yeniden dene", `${S}/panel/abonelik`, F],

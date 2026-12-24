@@ -8,6 +8,8 @@
 | --- | --- |
 | PDF/görsel analizi, soru başına kırpma, elle düzeltme | Çalışıyor, gerçek sınav PDF'leriyle sınandı |
 | Soru Kırp: birden çok PDF/JPG tarayıcıda anında açılır, öğretmen işaretler, boşluklar kırpılır, sorular sıralanır, kâğıt oluşur (AI ve sunucu işlemi gerektirmez) | Çalışıyor |
+| Soru Kırp içinde "Soruları bul": metin içeren PDF'lerde soruları tarayıcıda bulur, cevap anahtarını eşleştirir; taranmış belgeler "Taranmış belgeler" sayfasında sunucuda okunur | Çalışıyor |
+| Düzenlenebilir sınav başlığı: satır ve kutu ekleme, boyut, hizalama, çerçeve, kapanış yazısı, sonraki sınavlar için saklama | Çalışıyor |
 | Soru bankası, sınav editörü, PDF çıktısı, A/B/C/D kitapçıkları, ZIP | Çalışıyor |
 | Kayıt, giriş, kayıtsız deneme, kredi, yönetim paneli | Çalışıyor (yerel ortamda sınandı) |
 | AI soru üretimi, görselden metin çıkarma | Kod hazır; **gerçek sağlayıcı anahtarıyla henüz sınanmadı** |

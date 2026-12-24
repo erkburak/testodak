@@ -2,13 +2,14 @@ import { z } from "zod";
 import { AppError, api, body, logEvent } from "@/lib/api";
 import { json, sql, withUser } from "@/lib/db";
 import { checkFile } from "@/lib/dosya";
+import { baslikAyar } from "@/lib/sinav";
 import { getFile, removeFiles } from "@/lib/storage";
 export const PATCH = api(async (req, { user, token }) => {
-  const b = await body(req, z.object({ name: z.string().trim().min(2, "Ad soyad yazın.").max(120).optional(), branch: z.string().trim().max(120).nullable().optional(), grades: z.array(z.number().int().min(1).max(12)).max(12).optional(), institution: z.string().trim().max(160).nullable().optional(), onboarded: z.boolean().optional(), logo: z.string().max(200).nullable().optional(), exam_defaults: z.record(z.string(), z.unknown()).optional(), readNotifications: z.boolean().optional() }));
+  const b = await body(req, z.object({ name: z.string().trim().min(2, "Ad soyad yazın.").max(120).optional(), branch: z.string().trim().max(120).nullable().optional(), grades: z.array(z.number().int().min(1).max(12)).max(12).optional(), institution: z.string().trim().max(160).nullable().optional(), onboarded: z.boolean().optional(), logo: z.string().max(200).nullable().optional(), exam_defaults: baslikAyar.optional(), readNotifications: z.boolean().optional() }));
   if (b.logo) { if (!user.limits.filigransiz) throw new AppError("Logo ekleme Öğretmen Pro planında kullanılabilir.", 402); if (!b.logo.startsWith(`${user.id}/yukleme/`)) throw new AppError("Logo yolu geçersiz.", 403); const m = checkFile(await getFile(token, b.logo), 2 * 1048576); if (m !== "image/png" && m !== "image/jpeg") { await removeFiles(token, [b.logo]); throw new AppError("Logo PNG ya da JPG olmalı."); } }
   await withUser(user.id, async (tx) => {
-    const p = { ...(b.name ? { full_name: b.name } : {}), ...(b.onboarded ? { onboarded_at: new Date() } : {}) }, t = { ...(b.branch !== undefined ? { branch: b.branch } : {}), ...(b.grades ? { grades: b.grades } : {}), ...(b.institution !== undefined ? { institution_name: b.institution } : {}), ...(b.logo !== undefined ? { logo_path: b.logo } : {}), ...(b.exam_defaults ? { exam_defaults: json(b.exam_defaults) } : {}) };
-    if (Object.keys(p).length) await tx`update profiles set ${tx(p as never)} where id = ${user.id}`; if (Object.keys(t).length) await tx`update teacher_settings set ${tx(t as never)} where user_id = ${user.id}`; if (b.readNotifications) await tx`update notifications set read_at = now() where read_at is null`;
+    const p = { ...(b.name ? { full_name: b.name } : {}), ...(b.onboarded ? { onboarded_at: new Date() } : {}) }, t = { ...(b.branch !== undefined ? { branch: b.branch } : {}), ...(b.grades ? { grades: b.grades } : {}), ...(b.institution !== undefined ? { institution_name: b.institution } : {}), ...(b.logo !== undefined ? { logo_path: b.logo } : {}) };
+    if (Object.keys(p).length) await tx`update profiles set ${tx(p as never)} where id = ${user.id}`; if (Object.keys(t).length) await tx`update teacher_settings set ${tx(t as never)} where user_id = ${user.id}`; if (b.exam_defaults) await tx`update teacher_settings set exam_defaults = coalesce(exam_defaults, '{}'::jsonb) || ${json(b.exam_defaults)} where user_id = ${user.id}`; if (b.readNotifications) await tx`update notifications set read_at = now() where read_at is null`;
   });
 });
 /** KVKK: hesabı ve bütün içeriğini kalıcı olarak siler. */

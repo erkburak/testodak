@@ -5,7 +5,7 @@ import svgToPdf from "svg-to-pdfkit";
 import { rng, shuffle } from "../booklet";
 import { CHART_H, CHART_W, chartSvg } from "../chart";
 import { parseMarkup } from "../markup";
-import type { ExamSettings } from "../sinav";
+import { alanlar, satirlar, satirMetni, type ExamSettings } from "../sinav";
 import { LABELS, type Question } from "../soru";
 import { texToSvg } from "./math";
 export interface PdfItem { q: Question; points: number; optionOrder: string; answer: string }
@@ -31,7 +31,7 @@ export async function renderExam(e: PdfExam): Promise<Buffer> {
     return parts.flatMap((p) => { if (p.m) { const r = math(p.t, z); return r ? [r] : []; } const w = doc.font(p.f).fontSize(z).widthOfString(p.t); return [{ w, up: z * 0.8, dn: z * 0.22, sp: false, draw: (x: number, base: number) => { doc.font(p.f).fontSize(z).fillColor(color).text(p.t, x, base, { lineBreak: false, baseline: "alphabetic" }); } }]; });
   };
   /** Metni verilen genişlikte satırlara böler; formüller satır içinde gerçek ölçüsüyle yer alır. */
-  function inline(src: string, width: number, o: { z?: number; bold?: boolean; align?: "left" | "center"; color?: string } = {}): Piece[] {
+  function inline(src: string, width: number, o: { z?: number; bold?: boolean; align?: "left" | "center" | "right"; color?: string } = {}): Piece[] {
     const z = o.z ?? Z, lines: Run[][] = [[]], color = o.color ?? "#000"; let x = 0; const space = doc.font(fn(false)).fontSize(z).widthOfString(" ");
     let pend = 0; // Bekleyen boşluk genişliği; boşluk yoksa parçalar birbirinden ayrılmaz.
     let unit: Run[] = [];
@@ -47,7 +47,7 @@ export async function renderExam(e: PdfExam): Promise<Buffer> {
       else for (const p of t.v.split(/([ \t]+)/)) { if (!p) continue; if (/^[ \t]+$/.test(p)) { flush(); pend = space; } else if (doc.font(fn(t.b || !!o.bold)).fontSize(z).widthOfString(p) > width) for (const c of p) { unit.push(...word(c, t.b || !!o.bold, z, color)); flush(); } else unit.push(...word(p, t.b || !!o.bold, z, color)); }
     }
     flush(); while (lines.length > 1 && !lines.at(-1)!.length) lines.pop();
-    return lines.map((l) => { const up = Math.max(z * 0.86, ...l.map((r) => r.up)), dn = Math.max(z * 0.24, ...l.map((r) => r.dn)), lw = l.reduce((n, r) => n + r.w, 0); return { h: l.length ? up + dn + z * 0.26 : z * 0.6, draw: (x0, y) => { let cx = x0 + (o.align === "center" ? (width - lw) / 2 : 0); for (const r of l) { r.draw(cx, y + up + z * 0.13); cx += r.w; } } }; });
+    return lines.map((l) => { const up = Math.max(z * 0.86, ...l.map((r) => r.up)), dn = Math.max(z * 0.24, ...l.map((r) => r.dn)), lw = l.reduce((n, r) => n + r.w, 0); return { h: l.length ? up + dn + z * 0.26 : z * 0.6, draw: (x0, y) => { let cx = x0 + (o.align === "center" ? (width - lw) / 2 : o.align === "right" ? width - lw : 0); for (const r of l) { r.draw(cx, y + up + z * 0.13); cx += r.w; } } }; });
   }
   const sum = (p: Piece[]) => p.reduce((n, x) => n + x.h, 0), gap = (h: number): Piece => ({ h, draw() {} }), paint = (p: Piece[], x: number, y: number) => { for (const k of p) { k.draw(x, y); y += k.h; } };
   const indent = (p: Piece[], d: number): Piece[] => p.map((k) => ({ h: k.h, draw: (x, y) => k.draw(x + d, y) }));
@@ -90,17 +90,18 @@ export async function renderExam(e: PdfExam): Promise<Buffer> {
   const indent2 = (p: Piece[], d: number) => p.map((k, i) => (i === 0 ? k : { h: k.h, draw: (x: number, y: number) => k.draw(x + d, y) }));
   const newPage = () => { doc.addPage(); if (s.filigran) { doc.save(); const z = Math.min(90, (Math.hypot(W, H) * 0.62) / Math.max(4, s.filigran.length) / 0.55); doc.rotate(-Math.atan2(H, W) * 57.2958, { origin: [W / 2, H / 2] }); doc.font(fn(true, "NotoSans")).fontSize(z).fillColor("#000").fillOpacity(0.06); doc.text(s.filigran, W / 2 - doc.widthOfString(s.filigran) / 2, H / 2 - z * 0.6, { lineBreak: false }); doc.restore(); doc.fillOpacity(1); } };
   function header(y: number): number {
-    const lg = e.logo ? 44 : 0, side = Math.max(lg ? 54 : 0, e.booklet ? 46 : 0), tw = W - 2 * M - side * 2, x = M + side, y0 = y;
-    if (e.logo) try { doc.image(e.logo, M, y, { fit: [48, 44] }); } catch { /* okunamayan logo sınavı engellemez */ }
-    if (e.booklet) { doc.lineWidth(1).strokeColor("#000").roundedRect(W - M - 38, y, 38, 38, 4).stroke(); paint(inline(e.booklet, 38, { z: 20, bold: true, align: "center" }), W - M - 38, y + 1); paint(inline("KİTAPÇIK", 38, { z: 5.5, align: "center" }), W - M - 38, y + 28); }
-    const put = (t: string, o: Parameters<typeof inline>[2]) => { const p = inline(t.replaceAll("$", "\\$"), tw, { align: "center", ...o }); paint(p, x, y); y += sum(p); };
-    if (s.kurum) put(s.kurum, { z: Z * 1.05, bold: true }); put(e.title, { z: Z * 1.35, bold: true });
-    const info = [e.grade ? `${e.grade}. sınıf` : "", e.subject ?? "", s.sureGoster && e.duration ? `Süre: ${e.duration} dakika` : "", s.ogretmen].filter(Boolean).join("  •  "); if (info) put(info, { z: Z * 0.9, color: "#333" });
-    y = Math.max(y, y0 + (e.booklet || e.logo ? 44 : 0)) + 6;
-    const f = [s.alanAd && ["Adı Soyadı", 3], s.alanSinif && ["Sınıfı", 1.1], s.alanNo && ["No", 1], s.alanTarih && ["Tarih", 1.4], s.alanPuan && ["Puan", 1]].filter(Boolean) as [string, number][];
-    if (e.mode === "sinav" && f.length) { const tot = f.reduce((n, i) => n + i[1], 0), h = 22; let fx = M; for (const [t, k] of f) { const w = ((W - 2 * M) * k) / tot; doc.lineWidth(0.7).strokeColor("#333").rect(fx, y, w, h).stroke(); paint(inline(t + ":", w, { z: 7.5, color: "#333" }), fx + 4, y + 6); fx += w; } y += h + 8; }
+    const kutu = s.baslikStil === "kutu", y0 = y, ic = kutu ? 8 : 0, L = M + ic + (e.logo ? 54 : 0), R = W - M - ic - (e.booklet ? 46 : 0), side = Math.max(L - M, W - M - R); if (kutu) y += 7; const ust = y;
+    if (e.logo) try { doc.image(e.logo, M + ic, y, { fit: [48, 44] }); } catch { /* okunamayan logo sınavı engellemez */ }
+    if (e.booklet) { doc.lineWidth(1).strokeColor("#000").roundedRect(R + 8, y, 38, 38, 4).stroke(); paint(inline(e.booklet, 38, { z: 20, bold: true, align: "center" }), R + 8, y + 1); paint(inline("KİTAPÇIK", 38, { z: 5.5, align: "center" }), R + 8, y + 28); }
+    for (const k of satirlar(s)) {
+      const t = satirMetni(k, s, e).trim(); if (!t) continue; const orta = k.hiza === "orta", x = orta ? M + side : L;
+      const p = inline(t.replaceAll("$", "\\$"), orta ? W - 2 * (M + side) : R - L, { z: k.boy, bold: k.kalin, align: orta ? "center" : k.hiza === "sag" ? "right" : "left", color: k.tur === "bilgi" ? "#333" : "#000" }); paint(p, x, y); y += sum(p);
+    }
+    y = Math.max(y, ust + (e.booklet || e.logo ? 44 : 0)) + 6; if (kutu) { doc.lineWidth(0.9).strokeColor("#000").roundedRect(M, y0, W - 2 * M, y - y0, 5).stroke(); y += 6; }
+    const f = alanlar(s).filter((k) => k.ad.trim()).map((k) => [k.ad.trim().replaceAll("$", "\\$"), k.en] as const);
+    if (e.mode === "sinav" && f.length) { const tot = f.reduce((n, i) => n + i[1], 0), h = 22; let fx = M; for (const [t, k] of f) { const w = ((W - 2 * M) * k) / tot; doc.lineWidth(0.7).strokeColor("#333").rect(fx, y, w, h).stroke(); paint(inline(t + ":", w - 6, { z: 7.5, color: "#333" }).slice(0, 1), fx + 4, y + 6); fx += w; } y += h + 8; }
     if (e.mode === "sinav" && s.aciklama) { const p = inline(s.aciklama, W - 2 * M - 12, { z: Z * 0.9 }); doc.lineWidth(0.5).strokeColor("#999").roundedRect(M, y, W - 2 * M, sum(p) + 8, 4).stroke(); paint(p, M + 6, y + 4); y += sum(p) + 16; }
-    doc.moveTo(M, y).lineTo(W - M, y).lineWidth(0.8).strokeColor("#000").stroke(); return y + 10;
+    if (s.baslikStil !== "cizgi") return y + 4; doc.moveTo(M, y).lineTo(W - M, y).lineWidth(0.8).strokeColor("#000").stroke(); return y + 10;
   }
   newPage(); let top = header(top0), y = top, col = 0; const starts = [top]; const used: number[] = [1];
   const next = () => { if (++col >= cols) { col = 0; newPage(); top = top0; starts.push(top); used.push(1); } else used[used.length - 1] = col + 1; y = top; }, X = () => M + col * (colW + G);
@@ -117,6 +118,8 @@ export async function renderExam(e: PdfExam): Promise<Buffer> {
       } else y += lead;
       paint(p, X(), y); y += h;
     });
+    const son = [...(s.kapanis.trim() ? inline(s.kapanis.trim().replaceAll("$", "\\$"), colW, { align: "right" }) : []), ...(s.imza && s.ogretmen.trim() ? inline(s.ogretmen.trim().replaceAll("$", "\\$"), colW, { align: "right", bold: true }) : [])];
+    if (son.length) { const h = sum(son); if (y + 14 + h > bottom) next(); else y += 14; paint(son, X(), y); y += h; }
   } else {
     const W1 = W - 2 * M; paint(inline("Cevap Anahtarı", W1, { z: Z * 1.2, bold: true }), M, y); y += Z * 2.2;
     const short = e.items.every((i) => keyText(i).length <= 6), put = (p: Piece[], x = M) => { for (const k of p) { if (y + k.h > bottom) { newPage(); starts.push(top0); used.push(1); y = top0; } k.draw(x, y); y += k.h; } };
