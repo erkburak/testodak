@@ -1,12 +1,22 @@
 "use client";
 import clsx from "clsx";
 import { Plus, X } from "lucide-react";
-import { memo, useEffect, useRef, useState, type MouseEvent, type PointerEvent as PE, type RefObject } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent as PE, type RefObject } from "react";
+import { hareketAz } from "@/components/bosluk";
 import { ciz, type Belge } from "@/lib/kirp/belge";
 import type { Box } from "@/lib/pdf/types";
 export interface Isaret { id: string; n: number; box: Box }
 export interface AdayKutu { id: string; n: number; box: Box; emin: boolean }
 interface P { adaylar: AdayKutu[]; onAday: (id: string) => void; belge: Belge; no: number; width: number; marks: Isaret[]; touch: boolean; busy?: Box; root: RefObject<HTMLDivElement | null>; onSelect: (b: Belge, no: number, box: Box) => void; onPick: (id: string) => void; onRemove: (id: string) => void }
+/** Yeni kırpılan sorunun ilk çizilen kutusu; işaret bu kutudan gerçek sınırına küçülerek yerleşir. */
+export const ilkKutu = new Map<string, Box>();
+export const kutuAdi = (id: string, b: Box) => `${id}:${b.x}:${b.y}`;
+type Stil = { left: number; top: number; width: number; height: number };
+function Isaretli({ m, S, onPick, onRemove }: { m: Isaret; S: (b: Box) => Stil; onPick: (id: string) => void; onRemove: (id: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { const ad = kutuAdi(m.id, m.box), ilk = ilkKutu.get(ad); ilkKutu.delete(ad); if (!ilk || hareketAz()) return; const px = (b: Box) => Object.fromEntries(Object.entries(S(b)).map(([k, v]) => [k, `${v}px`])); ref.current!.animate([{ ...px(ilk), backgroundColor: "rgb(207 63 89 / 0.14)", boxShadow: "0 0 0 2px #cf3f59" }, { ...px(m.box), backgroundColor: "rgb(14 102 85 / 0.16)", boxShadow: "0 0 0 2px #0e6655", offset: 0.8 }, { ...px(m.box) }], { duration: 520, easing: "cubic-bezier(0.3, 0.8, 0.3, 1)" }); }, []);
+  return <div ref={ref} style={S(m.box)} className="absolute rounded-sm bg-pine/[0.07] ring-2 ring-pine"><button type="button" onClick={() => onPick(m.id)} className="absolute -top-0.5 -left-0.5 min-w-7 -translate-x-1/2 -translate-y-1/2 rounded-md bg-pine px-1.5 py-0.5 text-sm font-semibold text-white tabular-nums" aria-label={`${m.n}. soruyu göster`}>{m.n}</button><button type="button" onClick={() => onRemove(m.id)} aria-label={`${m.n}. sorunun işaretini kaldır`} className="absolute top-0 right-0 grid size-7 translate-x-1/3 -translate-y-1/3 place-items-center rounded-full border border-line2 bg-white text-rose hover:bg-blush"><X className="size-4" /></button></div>;
+}
 /** Yalnızca ekrana yaklaşan sayfa çizilir; uzaklaşınca belleği bırakılır. Uzun PDF'in anında açılmasını bu sağlar. */
 export const Sayfa = memo(function Sayfa({ adaylar, onAday, belge, no, width, marks, touch, busy, root, onSelect, onPick, onRemove }: P) {
   const { w, h } = belge.pages[no - 1], k = width / w, wrap = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), [near, setNear] = useState(false), [ready, setReady] = useState(false), [draft, setDraft] = useState<Box | null>(null), drag = useRef<{ x: number; y: number; cx: number; cy: number; id: number; raf: number } | null>(null), bas = useRef({ x: 0, y: 0 });
@@ -28,7 +38,7 @@ export const Sayfa = memo(function Sayfa({ adaylar, onAday, belge, no, width, ma
   return <div ref={wrap} data-sayfa={`${belge.id}-${no}`} onClick={tap} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={stop} style={{ width, height: h * k, touchAction: touch ? "none" : "pan-x pan-y" }} className="relative mx-auto cursor-crosshair bg-white shadow-card select-none">
     <canvas ref={cv} aria-label={`${belge.name}, ${no}. sayfa`} role="img" className="block size-full" />{!ready && <div aria-hidden className="absolute inset-0 animate-pulse bg-ink/[0.03]" />}
     {adaylar.map((a) => <div key={a.id} style={S(a.box)} className={clsx("absolute cursor-pointer rounded-sm border-2 border-dashed hover:bg-pine/10", a.emin ? "border-pine/60" : "border-sun")}><button type="button" onClick={() => onAday(a.id)} aria-label={`${a.n}. soruyu kâğıda ekle`} title={a.emin ? "Kâğıda ekle" : "Sınırından emin olunamadı, ekledikten sonra kontrol edin"} className={clsx("absolute -top-3.5 right-1 flex min-h-7 items-center gap-1 rounded-md px-2 text-[13px] font-semibold text-white", a.emin ? "bg-pine" : "bg-sun")}><Plus className="size-3.5" />Ekle</button></div>)}
-    {marks.map((m, i) => <div key={`${m.id}-${i}`} style={S(m.box)} className="absolute rounded-sm bg-pine/[0.07] ring-2 ring-pine"><button type="button" onClick={() => onPick(m.id)} className="absolute -top-0.5 -left-0.5 min-w-7 -translate-x-1/2 -translate-y-1/2 rounded-md bg-pine px-1.5 py-0.5 text-sm font-semibold text-white tabular-nums" aria-label={`${m.n}. soruyu göster`}>{m.n}</button><button type="button" onClick={() => onRemove(m.id)} aria-label={`${m.n}. sorunun işaretini kaldır`} className="absolute top-0 right-0 grid size-7 translate-x-1/3 -translate-y-1/3 place-items-center rounded-full border border-line2 bg-white text-rose hover:bg-blush"><X className="size-4" /></button></div>)}
+    {marks.map((m) => <Isaretli key={kutuAdi(m.id, m.box)} m={m} S={S} onPick={onPick} onRemove={onRemove} />)}
     {(draft ?? busy) && <div style={S((draft ?? busy)!)} className={clsx("pointer-events-none absolute border-2 border-rose bg-rose/10", !draft && "animate-pulse")} />}
   </div>;
 });

@@ -9,7 +9,8 @@
 | PDF/görsel analizi, soru başına kırpma, elle düzeltme | Çalışıyor, gerçek sınav PDF'leriyle sınandı |
 | Soru Kırp: birden çok PDF/JPG tarayıcıda anında açılır, öğretmen işaretler, boşluklar kırpılır, sorular sıralanır, kâğıt oluşur (AI ve sunucu işlemi gerektirmez) | Çalışıyor |
 | Soru Kırp içinde "Soruları bul": soruları tarayıcıda bulur, cevap anahtarını eşleştirir; taranmış sayfalar tarayıcıda Türkçe OCR ile okunur | Çalışıyor |
-| Düzenlenebilir sınav başlığı: satır ve kutu ekleme, boyut, hizalama, çerçeve, kapanış yazısı, sonraki sınavlar için saklama | Çalışıyor |
+| Resmî yazılı başlığı (eğitim yılı, okul, sınıf, ders, dönem, sınav türü; AD-SOYAD, PUAN, NUMARA) ve düzenlenebilir diğer başlık biçimleri | Çalışıyor |
+| Soru boşluğu: toplu ya da soruya özel 15–50 mm, PDF’te yazıdan yazıya ölçülür (`tests/bosluk.test.ts`) | Çalışıyor |
 | Ders Notu: PDF ve görselden metin, tablo, şekil ve formül aktarma (AI'sız, tarayıcıda), kontrol ekranı, bölüm düzenleyicisi, 6 şablon, renkli/ekonomik/siyah beyaz gerçek PDF | Çalışıyor |
 | Soru bankası, sınav editörü, PDF çıktısı, A/B/C/D kitapçıkları, ZIP | Çalışıyor |
 | Kayıt, giriş, kayıtsız deneme, aylık AI sorusu hakkı, yönetim paneli | Çalışıyor (yerel ortamda sınandı) |

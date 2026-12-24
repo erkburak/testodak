@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { renderExam, type PdfItem } from "../src/lib/exam-pdf/render";
 import { analyze } from "../src/lib/pdf/pipeline";
-import { examSettings } from "../src/lib/sinav";
+import { acilisBasligi, examSettings } from "../src/lib/sinav";
 import type { Question } from "../src/lib/soru";
 const T = "coktan_secmeli" as const;
 const src: [string, string[], string, Partial<Question["extra"]>?][] = [
@@ -19,7 +19,7 @@ const src: [string, string[], string, Partial<Question["extra"]>?][] = [
 ];
 const items: PdfItem[] = src.map(([body, o, answer, extra], i) => ({ points: 5, optionOrder: "ABCD", answer, q: { id: `ornek-${i}`, type: T, body, options: o.map((b, k) => ({ label: "ABCD"[k] as "A", body: b })), answer, explanation: "", extra: extra ?? {}, images: [], use_image: false } as unknown as Question }));
 const base = { title: "Matematik Tekrar Sınavı", grade: 6, subject: "Matematik", duration: 40, items, images: new Map(), brand: false };
-const s = examSettings.parse({ kurum: "Örnek Ortaokulu", aralik: 20, alanPuan: true });
+const s = examSettings.parse({ ...acilisBasligi(null, "Örnek Ortaokulu", ""), bosluk: 15 });
 fs.mkdirSync("public/ornek", { recursive: true });
 const pdf = await renderExam({ ...base, settings: s, mode: "sinav" }); fs.writeFileSync("public/ornek/ornek-sinav.pdf", pdf);
 if (process.argv.includes("--deneme")) {

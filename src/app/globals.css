@@ -20,6 +20,10 @@
   .alan { @apply block w-full rounded-[10px] border border-line2 bg-white px-3 py-2 text-[15px] text-ink placeholder:text-faint/70 focus:border-pine focus:outline-none focus:ring-3 focus:ring-pine/15 disabled:bg-paper disabled:text-faint; min-height: 42px; }
   textarea.alan { min-height: 92px; }
   .kart { @apply rounded-2xl border border-line bg-card shadow-card; }
+  /* Panel zemini: silik defter çizgileri ve kenar çizgisi */
+  .defter { --kenar: 0.5rem; background-image: linear-gradient(90deg, rgb(207 63 89 / 0.16) 0 0), linear-gradient(transparent calc(100% - 1px), rgb(46 98 150 / 0.11) 0); background-size: 1px 100%, 100% 32px; background-position: var(--kenar) 0, 0 0; background-repeat: no-repeat, repeat; }
+  .defter :is([role="tablist"], [role="radiogroup"]).p-1 { background-color: #edeeea; }
+  @media (width >= 64rem) { .defter { --kenar: calc(16rem + 0.8rem); } }
   .cerceve { --c: var(--color-rose); --l: 14px; background: linear-gradient(var(--c) 0 0) 0 0/var(--l) 2px, linear-gradient(var(--c) 0 0) 0 0/2px var(--l), linear-gradient(var(--c) 0 0) 100% 0/var(--l) 2px, linear-gradient(var(--c) 0 0) 100% 0/2px var(--l), linear-gradient(var(--c) 0 0) 0 100%/var(--l) 2px, linear-gradient(var(--c) 0 0) 0 100%/2px var(--l), linear-gradient(var(--c) 0 0) 100% 100%/var(--l) 2px, linear-gradient(var(--c) 0 0) 100% 100%/2px var(--l); background-repeat: no-repeat; }
   .tablo { position: relative; @apply w-full text-left text-sm; } .tablo th { @apply border-b border-line px-3 py-2.5 font-medium text-soft whitespace-nowrap; } .tablo td { @apply border-b border-line/70 px-3 py-2.5 align-top; }
   .metin h2 { @apply mt-9 mb-2 text-xl font-semibold; } .metin p { @apply my-3; } .metin ul { @apply my-3 list-disc pl-5; } .metin li { @apply my-1.5; }
