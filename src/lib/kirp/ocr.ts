@@ -2,7 +2,8 @@
 import type { Worker } from "tesseract.js";
 import { buildInk, CELL, estimateSkew, removeRules, scanGutter } from "../pdf/ink";
 import type { Box, InkGrid, PageData, Word } from "../pdf/types";
-import { beyazlat, ciz, type Belge } from "./belge";
+import { buildLines } from "../pdf/segment";
+import { belgeAc, belgeKapat, beyazlat, ciz, type Belge } from "./belge";
 export interface OkunanKelime extends Word { /** 0–100 */ guven: number }
 let isci: Promise<Worker> | null = null, bos: ReturnType<typeof setTimeout> | undefined;
 const YOL = "/ocr";
@@ -34,6 +35,10 @@ export async function taranmisSayfa(b: Belge, no: number, hep = false): Promise<
   try { for (const [a, z] of cut ? [[0, cut], [cut, c.width]] : [[0, c.width]]) { const p = tuval(z - a, c.height); p.g.drawImage(t.c, -a, 0); for (const k of await oku(p.c, scale)) words.push({ ...k, box: { ...k.box, x: k.box.x + a / scale } }); p.c.width = 0; } } catch (e) { console.warn("ocr", no, e); }
   t.c.width = 0; const iyi = words.filter((k) => k.guven >= 25); if (!iyi.length && !hep) return null;
   return { sayfa: { no, width: w, height: h, words: hep ? words : iyi, ink, source: iyi.length ? "ocr" : "yok" }, egim, tuval: c, olcek: scale };
+}
+/** Tek bir parçanın yazısını okur; yalnızca öğretmen isteyince çalışır. */
+export async function parcaOku(f: File): Promise<string> {
+  const b = await belgeAc(f); try { const t = await taranmisSayfa(b, 1, true); if (!t) return ""; t.tuval.width = 0; return buildLines((t.sayfa.words as OkunanKelime[]).filter((k) => k.guven >= 30)).map((l) => l.text).join("\n"); } finally { belgeKapat(b); }
 }
 /** Düzeltilmiş sayfadaki alanı özgün (eğik) sayfada onu kapsayan dik kutuya çevirir. */
 export function geriCevir(r: Box, derece: number, s: { w: number; h: number }): Box {

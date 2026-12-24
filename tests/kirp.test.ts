@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { asiliNumara, fotoMurekkep, kenarCizgisi } from "@/lib/kirp/belge";
+import { asiliNumara, fotoMurekkep, kenarCizgisi, ustCizgi } from "@/lib/kirp/belge";
 import { CELL, dropIsolated, tightBox } from "@/lib/pdf/ink";
 import type { InkGrid } from "@/lib/pdf/types";
 const izgara = (w: number, h: number): InkGrid => ({ cols: w / CELL, rows: h / CELL, data: new Uint8Array((w / CELL) * (h / CELL)) });
@@ -21,4 +21,10 @@ it("metinsiz görselde soldaki soru numarası bulunur, girintisiz metinde uyduru
   const g = izgara(240, 200); doldur(g, 20, 20, 5, 8); doldur(g, 26, 26, 2, 2); for (let y = 20; y < 150; y += 14) doldur(g, 36, y, 170, 8);
   expect(asiliNumara(g, kutu(g))).toEqual({ x: 20, y: 20, w: 8, h: 8 });
   const d = izgara(240, 200); doldur(d, 20, 20, 8, 8); doldur(d, 34, 20, 170, 8); for (let y = 34; y < 150; y += 14) doldur(d, 20, y, 180, 8); expect(asiliNumara(d, kutu(d))).toBeNull();
+});
+it("seçimin tepesine giren ayırıcı çizgi atılır, tablo ve metin korunur", () => {
+  const g = izgara(240, 200); doldur(g, 10, 6, 220, 1); for (let y = 20; y < 100; y += 12) doldur(g, 20, y, 180, 7); expect(ustCizgi(g, kutu(g))).toEqual({ x: 20, y: 20, w: 180, h: 79 });
+  const t = izgara(240, 200); for (const y of [20, 60, 100]) doldur(t, 20, y, 181, 1); doldur(t, 20, 20, 1, 81); doldur(t, 200, 20, 1, 81); expect(ustCizgi(t, kutu(t))).toEqual({ x: 20, y: 20, w: 181, h: 81 });
+  const m = izgara(240, 200); for (let y = 20; y < 60; y += 12) doldur(m, 20, y, 180, 7); expect(ustCizgi(m, kutu(m))!.y).toBe(20);
+  const e = izgara(240, 200); doldur(e, 20, 0, 110, 2); for (let y = 20; y < 60; y += 12) doldur(e, 20, y, 180, 7); expect(ustCizgi(e, kutu(e))!.y).toBe(20);
 });

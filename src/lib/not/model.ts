@@ -16,6 +16,9 @@ export type Baski = (typeof BASKILAR)[number][0];
 export const RENKLER = ["#1f5f8b", "#0b7285", "#2f9e44", "#0e6655", "#e4572e", "#c2255c", "#7048e8", "#b7791f", "#14304f", "#333333"];
 export const KUTULAR = { bilgi: "Önemli bilgi", tanim: "Tanım", uyari: "Dikkat", ozet: "Özet" } as const;
 export type KutuTur = keyof typeof KUTULAR;
+/** Sayfadan kırpılan parçanın içine konabileceği çerçeveler */
+export const CERCEVELER = { ornek: "Örnek soru", ...KUTULAR } as const;
+export type CerceveTur = keyof typeof CERCEVELER;
 const metin = z.string().max(20000), id = z.string().min(1).max(40), kisa = z.string().max(300);
 const kaynak = z.object({ sayfa: z.number().int(), x: z.number(), y: z.number(), w: z.number(), h: z.number() });
 /** kontrol: içe aktarırken emin olunamayan yer; öğretmen onaylayınca silinir. kaynak: özgün sayfadaki yeri. */
@@ -28,7 +31,8 @@ export const blokSema = z.discriminatedUnion("t", [
   z.object({ ...ortak, t: z.literal("ornek"), baslik: kisa, soru: metin, cozum: metin }),
   z.object({ ...ortak, t: z.literal("formul"), tex: z.string().max(3000), aciklama: kisa }),
   z.object({ ...ortak, t: z.literal("tablo"), baslik: kisa, ustSatir: z.boolean(), satirlar: z.array(z.array(z.string().max(4000)).min(1).max(12)).min(1).max(120) }),
-  z.object({ ...ortak, t: z.literal("gorsel"), path: z.string().max(200), w: z.number().positive().max(30000), h: z.number().positive().max(30000), en: z.number().min(10).max(100), hiza: z.enum(["sol", "orta", "sag"]), aciklama: kisa, /** Görselin üstündeki yazının okunabilen hâli */ metin: metin.optional() }),
+  z.object({ ...ortak, t: z.literal("gorsel"), path: z.string().max(200), w: z.number().positive().max(30000), h: z.number().positive().max(30000), en: z.number().min(10).max(100), hiza: z.enum(["sol", "orta", "sag"]), aciklama: kisa, /** Görselin üstündeki yazının okunabilen hâli */ metin: metin.optional(),
+    /** Şablonun çerçevesi ve başlığı */ kutu: z.enum(["ornek", "bilgi", "tanim", "uyari", "ozet"]).optional(), baslik: kisa.optional(), /** Satır aralarındaki kesme yerleri (0–1); uzun anlatım sayfa sonunda buradan bölünür. */ kesim: z.array(z.number().gt(0).lt(1)).max(300).optional(), /** Altına bırakılan çözüm boşluğu (mm) */ bosluk: z.number().min(0).max(150).optional() }),
   z.object({ ...ortak, t: z.literal("sayfa") }),
 ]);
 export type Blok = z.infer<typeof blokSema>;

@@ -11,7 +11,7 @@
 | Soru Kırp içinde "Soruları bul": soruları tarayıcıda bulur, cevap anahtarını eşleştirir; taranmış sayfalar tarayıcıda Türkçe OCR ile okunur | Çalışıyor |
 | Resmî yazılı başlığı (eğitim yılı, okul, sınıf, ders, dönem, sınav türü; AD-SOYAD, PUAN, NUMARA) ve düzenlenebilir diğer başlık biçimleri | Çalışıyor |
 | Soru boşluğu: toplu ya da soruya özel 15–50 mm, PDF’te yazıdan yazıya ölçülür (`tests/bosluk.test.ts`) | Çalışıyor |
-| Ders Notu: PDF ve görselden metin, tablo, şekil ve formül aktarma (AI'sız, tarayıcıda), kontrol ekranı, bölüm düzenleyicisi, 6 şablon, renkli/ekonomik/siyah beyaz gerçek PDF | Çalışıyor |
+| Ders Notu: PDF ve görselden istenen yerleri işaretleyerek kırpma (AI'sız, tarayıcıda), soru numarasını silme, çerçeve ve başlık ekleme, tek parçayı yazıya çevirme, bölüm düzenleyicisi, 6 şablon, renkli/ekonomik/siyah beyaz gerçek PDF | Çalışıyor |
 | Soru bankası, sınav editörü, PDF çıktısı, A/B/C/D kitapçıkları, ZIP | Çalışıyor |
 | Kayıt, giriş, kayıtsız deneme, aylık AI sorusu hakkı, yönetim paneli | Çalışıyor (yerel ortamda sınandı) |
 | AI soru üretimi, görselden metin çıkarma | Kod hazır; **gerçek sağlayıcı anahtarıyla henüz sınanmadı** |
@@ -55,7 +55,7 @@ Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunu
 - `src/lib/ai`: sağlayıcılar, görev bazlı model, yedek model, maliyet kaydı, üretim ve ikinci kez çözdürerek doğrulama.
 - `src/lib/jobs.ts`: arka plan işleri, kira süresi, soru hakkı iadesi.
 - `src/lib/kirp`: Soru Kırp sayfasının tarayıcı tarafı; dosya açma, kırpma, filigran ve gölge ayıklama, yarım çalışmayı cihazda saklama.
-- `src/lib/not`: ders notu; `cikar` (içerik ayırma), `al` (tarayıcıda okuma ve OCR), `model` (belge yapısı), `pdf` (dizgi) birbirinden bağımsızdır. Bir aktarımda en fazla 60 sayfa okunur.
+- `src/lib/not`: ders notu; `parca` (işaretlenen alanı hazırlama, numara silme, yükleme), `kesim` (satır araları), `model` (belge yapısı), `pdf` (dizgi). Sayfanın tamamı okunmaz; OCR yalnızca öğretmen bir parçada "Yazıya çevir" deyince çalışır.
 - `src/lib/exam-pdf`: sınav ve cevap anahtarı PDF'i.
 - `supabase/migrations`: şema, RLS, soru hakkı işlevleri (`credit_*`: 1 birim = 1 AI sorusu). Uygulama, kullanıcı verisini `withUser` ile RLS altında okur.
 - Arayüz bileşenleri shadcn/ui yaklaşımıyla elde yazılmıştır (`src/components/ui.tsx`).

@@ -5,7 +5,7 @@ import { numberBox, type NumBox } from "../pdf/numara";
 import { buildLines } from "../pdf/segment";
 import type { Box, InkGrid, Word } from "../pdf/types";
 /** Kaydedilen görselin baskı çözünürlüğü; PDF çıktısı da bu değeri esas alır. */
-const K = 220 / 72, PAD = 4;
+export const K = 220 / 72; const PAD = 4;
 export interface Belge { id: string; name: string; file: File; pages: { w: number; h: number }[]; pdf?: PDFDocumentProxy; bmp?: ImageBitmap }
 /** Sayfaların çoğunda aynı yerde duran filigran, sütun çizgisi ve üst bant: 1 soluk, 2 koyu */
 interface Sablon { w: number; h: number; cols: number; rows: number; data: Uint8Array }
@@ -82,7 +82,7 @@ async function kelimeler(b: Belge, no: number): Promise<Word[]> {
   for (const it of (await p.getTextContent()).items) { if (!("str" in it) || !it.str.trim()) continue; const m = pdfjs.Util.transform(vp.transform, it.transform), h = Math.hypot(m[2], m[3]) || it.height || 10; if (Math.abs(m[1]) > Math.abs(m[0]) * 0.2) continue; out.push({ text: it.str, box: { x: m[4], y: m[5] - h * 0.8, w: it.width, h } }); }
   return out;
 }
-const kodla = async (c: HTMLCanvasElement) => { const b = (t: string, q?: number) => new Promise<Blob | null>((r) => c.toBlob(r, t, q)); let x = await b("image/png"); if (x && x.size > 900_000) x = (await b("image/jpeg", 0.9)) ?? x; if (!x) throw new Error("Görüntü hazırlanamadı."); return x; };
+export const kodla = async (c: HTMLCanvasElement) => { const b = (t: string, q?: number) => new Promise<Blob | null>((r) => c.toBlob(r, t, q)); let x = await b("image/png"); if (x && x.size > 900_000) x = (await b("image/jpeg", 0.9)) ?? x; if (!x) throw new Error("Görüntü hazırlanamadı."); return x; };
 /** Seçime kenardan giren sütun çizgisini atar: içerikten boşlukla ayrılmış, dar ve kesintisiz dikey çizgi. Tablo kenarı yatay çizgilerle bağlı olduğundan etkilenmez. */
 export function kenarCizgisi(ink: InkGrid, t: Box): Box | null {
   const { cols, data } = ink, y0 = Math.round(t.y / CELL), y1 = Math.round((t.y + t.h) / CELL), x0 = Math.round(t.x / CELL), x1 = Math.round((t.x + t.w) / CELL), max = 12 / CELL, need = (y1 - y0) * 0.3; if (x1 - x0 < max * 4) return t;
@@ -93,6 +93,14 @@ export function kenarCizgisi(ink: InkGrid, t: Box): Box | null {
   }
   return tightBox(ink, t);
 }
+/** Seçimin tepesine giren ayırıcı çizgiyi atar: bütün genişliği kaplayan, ince ve altı boş. Tablonun üst kenarı dikey çizgilere bağlı olduğundan etkilenmez. */
+export function ustCizgi(ink: InkGrid, t: Box): Box | null {
+  const { cols, data } = ink, y0 = Math.round(t.y / CELL), y1 = Math.round((t.y + t.h) / CELL), x0 = Math.round(t.x / CELL), x1 = Math.round((t.x + t.w) / CELL), max = Math.floor(5 / CELL); let n = 0;
+  const dolu = (y: number) => { for (let x = x0; x < x1; x++) if (data[y * cols + x]) return true; return false; }; while (n <= max && y0 + n < y1 && dolu(y0 + n)) n++;
+  if (n > max || (y1 - y0 - n) * CELL < 8) return t; let k = 0; for (let x = x0; x < x1; x++) for (let y = y0; y < y0 + n; y++) if (data[y * cols + x]) { k++; break; }
+  if (k < (x1 - x0) * (t.y <= 1.5 ? 0.4 : 0.93)) return t; // seçimin kestiği eğik çizgiden geriye bir bölümü kalır
+  for (let y = y0; y < y0 + n; y++) data.fill(0, y * cols + x0, y * cols + x1); return tightBox(ink, t);
+}
 /** Metni okunamayan görüntüde soru numarası: solda tek başına duran, altı boş, metinden boşlukla ayrılmış küçük yazı. */
 export function asiliNumara(ink: InkGrid, t: Box): Box | null {
   const { cols, data } = ink, y0 = Math.round(t.y / CELL), y1 = Math.round((t.y + t.h) / CELL), x0 = Math.round(t.x / CELL), x1 = Math.round((t.x + t.w) / CELL), lim = Math.min(x1, x0 + 34 / CELL); let end = 0, blank = 0;
@@ -101,6 +109,7 @@ export function asiliNumara(ink: InkGrid, t: Box): Box | null {
   if (blank * CELL < 3.5 || (x1 - end) * CELL < 60) return null; const b = tightBox(ink, { x: t.x, y: t.y, w: (end - x0) * CELL, h: t.h });
   return b && b.w >= 3 && b.w <= 26 && b.h >= 4 && b.h <= 16 && b.y - t.y < 40 && t.h > b.h * 1.8 ? b : null;
 }
+const kenarda = (ink: InkGrid, t: Box) => { const k = kenarCizgisi(ink, t); return k && ustCizgi(ink, k); };
 /** Seçilen alanı baskı çözünürlüğünde çizer, çevresindeki boşluğu atar. Alanda içerik yoksa null döner. kesin: sınır zaten hesaplanmıştır, olduğu gibi kesilir. */
 export async function kirp(b: Belge, no: number, sel: Box, kesin = false): Promise<Kirpim | null> {
   // Fotoğrafın kendi çözünürlüğü korunur; çok büyükse sınırlanır.
@@ -113,7 +122,7 @@ export async function kirp(b: Belge, no: number, sel: Box, kesin = false): Promi
     if (renk) { const D = ink.data, C = ink.cols, hit = new Uint8Array(D.length); for (let i = 0; i < D.length; i++) if (D[i] >= 64 && renk.has(D[i] & 63)) hit[i] = 1; for (let i = 0; i < D.length; i++) if (hit[i] || (D[i] >= 64 && (hit[i - 1] || hit[i + 1] || hit[i - C] || hit[i + C]))) D[i] = 0; }
     if (!ink.data.some(Boolean)) ink.data = full;
   }
-  if (!kesin) dropIsolated(ink); const t0 = kesin ? { x: 0, y: 0, w: sel.w, h: sel.h } : tightBox(ink, { x: 0, y: 0, w: sel.w, h: sel.h }), t = kesin ? t0 : t0 && kenarCizgisi(ink, t0); if (!t || t.w < 4 || t.h < 4) return null;
+  if (!kesin) dropIsolated(ink); const t0 = kesin ? { x: 0, y: 0, w: sel.w, h: sel.h } : tightBox(ink, { x: 0, y: 0, w: sel.w, h: sel.h }), t = kesin ? t0 : t0 && kenarda(ink, t0); if (!t || t.w < 4 || t.h < 4) return null;
   const x0 = Math.max(0, t.x - PAD), y0 = Math.max(0, t.y - PAD), box = { x: sel.x + x0, y: sel.y + y0, w: Math.min(sel.w, t.x + t.w + PAD) - x0, h: Math.min(sel.h, t.y + t.h + PAD) - y0 };
   const c = document.createElement("canvas"); c.width = Math.round(box.w * scale); c.height = Math.round(box.h * scale); const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); if (b.bmp) { const im = new ImageData(px, W, H); beyazlat(im.data, W, H); r.canvas.getContext("2d")!.putImageData(im, 0, 0); }
   g.drawImage(r.canvas, -Math.round(x0 * scale), -Math.round(y0 * scale));

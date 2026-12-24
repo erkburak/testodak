@@ -1,39 +1,38 @@
-import fs from "node:fs";
-import { beforeAll, describe, expect, it } from "vitest";
-import { cikar, type Cikti, type SayfaGirdi } from "@/lib/not/cikar";
-import { blokMetni, docSema, SABLONLAR, tasarimSema, yeniId, type Blok } from "@/lib/not/model";
+import { describe, expect, it } from "vitest";
+import { satirBosluklari, satirlariBirlestir, soruMu } from "@/lib/not/kesim";
+import { docSema, SABLONLAR, tasarimSema, yeniId, type Blok } from "@/lib/not/model";
 import { notPdf } from "@/lib/not/pdf";
-import { sayfaKelimeleri } from "@/lib/not/pdf-oku";
 import { openPdf, renderPdfPage } from "@/lib/pdf/render";
 const bosluksuz = (s: string) => s.replace(/\s+/g, "");
 const metin = async (pdf: Uint8Array) => { const d = await openPdf(pdf), l: string[] = []; for (let i = 1; i <= d.numPages; i++) l.push((await (await d.getPage(i)).getTextContent()).items.map((x) => ("str" in x ? x.str : "")).join(" ")); return l; };
 const bas = (bloklar: Blok[], t: Record<string, unknown> = {}, isaret = false) => notPdf({ title: "Işık ve Gölge", subject: "Fen Bilimleri", grade: 7, topic: null, doc: { tasarim: tasarimSema.parse(t), bloklar }, images: new Map(), logo: null, marka: true, isaret });
-let c: Cikti;
-beforeAll(async () => {
-  const { Util } = await import("pdfjs-dist/legacy/build/pdf.mjs"), pdf = await openPdf(fs.readFileSync("tests/ornek/ders-notu-10-sayfa.pdf")), g: SayfaGirdi[] = [];
-  for (let no = 1; no <= pdf.numPages; no++) { const r = await renderPdfPage(pdf, no, { ocr: false }), k = await sayfaKelimeleri((await pdf.getPage(no)) as never, Util.transform as never); g.push({ no, width: r.width, height: r.height, words: k.words, ink: r.ink, ocr: false }); }
-  c = cikar(g);
-}, 60_000);
-describe("içe aktarma", () => {
-  it("10 sayfanın başlık, tablo, şekil, tanım ve örneklerini ayırır", () => {
-    const say = (f: (b: Blok) => boolean) => c.bloklar.filter(f).length;
-    expect(c.baslik).toBe("Kuvvet, Enerji ve Madde");
-    expect(say((b) => b.t === "baslik" && b.seviye === 1)).toBe(10); expect(say((b) => b.t === "tablo")).toBe(5); expect(say((b) => b.t === "gorsel")).toBe(5); expect(say((b) => b.t === "ornek")).toBe(10); expect(say((b) => b.t === "kutu" && b.tur === "tanim")).toBe(10); expect(say((b) => b.t === "kutu" && b.tur === "ozet")).toBe(1);
+const l10: Blok[] = Array.from({ length: 10 }, (_, i): Blok[] => [{ t: "baslik", id: yeniId(), seviye: 1, metin: `Sürtünme kuvveti ${i + 1}` }, { t: "paragraf", id: yeniId(), metin: Array(9).fill("Işık ve kuvvet, ölçülebilen büyüklüklerle anlatılır ve deneyle doğrulanır.").join(" ") }, { t: "tablo", id: yeniId(), baslik: "", ustSatir: true, satirlar: [["Büyüklük", "Birim"], ["Kütle", "Kilogram"], ["Enerji", "Joule"]] }, { t: "ornek", id: yeniId(), baslik: "Örnek", soru: "Bileşke kuvvet kaç newtondur?", cozum: "$\\frac{20}{4}$ = 5 N" }, { t: "kutu", id: yeniId(), tur: "ozet", baslik: "Özet", metin: "Kuvvet yön ve büyüklük taşır." }]).flat();
+/** Satır satır yazı taklidi: 20 koyu şerit, aralarında boşluk */
+const serit = async (w: number, satir: number) => { const { createCanvas } = await import("@napi-rs/canvas"), h = satir * 40, c = createCanvas(w, h), g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.fillStyle = "#111"; for (let i = 0; i < satir; i++) g.fillRect(0, i * 40 + 10, w, 20); return { png: c.toBuffer("image/png"), w, h, kesim: Array.from({ length: satir - 1 }, (_, i) => (i + 1) / satir) }; };
+const gorselli = async (bloklar: Blok[], images: Map<string, Buffer>, t: Record<string, unknown> = {}) => { const r = await notPdf({ title: "Deneme", subject: null, grade: null, topic: null, doc: { tasarim: tasarimSema.parse(t), bloklar }, images, logo: null, marka: false }), d = await openPdf(r.pdf), koyu: number[] = []; for (let i = 1; i <= r.sayfa; i++) { const g = await renderPdfPage(d, i, { ocr: false }), px = g.canvas.getContext("2d").getImageData(0, 0, g.canvas.width, g.canvas.height).data; let n = 0; for (let k = 0; k < px.length; k += 4) if (px[k] < 60 && px[k + 1] < 60 && px[k + 2] < 60) n++; koyu.push(n); } return { ...r, koyu }; };
+describe("işaretlenen parçalar", () => {
+  it("numaralı soruyu numaralı konu başlığından ayırır", () => {
+    expect(soruMu("Aşağıdakilerden hangisi doğrudur?")).toBe(true); expect(soruMu("Verilenlere göre\nA) 1 B) 2 C) 3")).toBe(true); expect(soruMu("Cismin ivmesini açıklayınız.")).toBe(true); expect(soruMu("Hücre Zarı\nHücreyi dış ortamdan ayıran yapıdır.")).toBe(false);
   });
-  it("tabloyu ve kesri bozmaz", () => {
-    for (const t of c.bloklar) if (t.t === "tablo") expect(t.satirlar).toEqual([["Büyüklük", "Sembol", "Birim"], ["Kuvvet", "F", "Newton"], ["Kütle", "m", "Kilogram"], ["Enerji", "E", "Joule"]]);
-    for (const o of c.bloklar) if (o.t === "ornek") expect(o.cozum).toContain("$\\frac{20}{4}$");
-  });
-  it("üst yazıyı sessizce atmaz, öğretmene bildirir", () => { expect(c.atlanan.map((x) => x.metin)).toContain("Fen Bilimleri Ders Notları"); expect(c.bloklar.map(blokMetni).join(" ")).not.toContain("Fen Bilimleri Ders Notları"); });
+  it("satır aralarını bulur, satırın içinden kesmez", () => { const cols = 100, rows = 60, data = new Uint8Array(cols * rows); for (const y of [2, 22, 42]) for (let k = y; k < y + 10; k++) data.fill(2, k * cols + 5, k * cols + 90); const k = satirBosluklari({ cols, rows, data }); expect(k).toHaveLength(2); for (const v of k) expect(data[Math.floor(v * rows) * cols + 20]).toBe(0); });
+  it("yazıya çevirirken sayfadaki satır sonlarını birleştirir, şıkları ayrı bırakır", () => { expect(satirlariBirlestir("Hücre zarı, hücreyi dış ortam-\ndan ayıran canlı bir yapıdır ve\nmadde geçişini düzenler.\nA) Bir\nB) İki")).toBe("Hücre zarı, hücreyi dış ortamdan ayıran canlı bir yapıdır ve madde geçişini düzenler.\nA) Bir\nB) İki"); });
+  it("uzun anlatım satır arasından bölünür, hiçbir satır kaybolmaz", async () => {
+    const s = await serit(1400, 90), b: Blok = { t: "gorsel", id: "g", path: "u/a", w: s.w, h: s.h, en: 100, hiza: "sol", aciklama: "", kesim: s.kesim }, r = await gorselli([{ t: "paragraf", id: "p", metin: Array(12).fill("satır").join("\n") }, b], new Map([["u/a", s.png]])); expect(r.sayfa).toBeGreaterThanOrEqual(3);
+    const G = (595.28 - 108) / 72 * 220, bekle = G * (20 / 1400) * G * 90; const top = r.koyu.reduce((a, x) => a + x, 0); expect(top).toBeGreaterThan(bekle * 0.97); expect(top).toBeLessThan(bekle * 1.06);
+  }, 60_000);
+  it("çerçeveli soru her şablonda bölünmez ve sayfaya sığar", async () => {
+    const s = await serit(700, 20); for (const x of SABLONLAR) for (const kutu of ["ornek", "bilgi"] as const) { const b = (id: string): Blok => ({ t: "gorsel", id, path: "u/a", w: s.w, h: s.h, en: 62, hiza: "sol", aciklama: "", kutu, kesim: s.kesim, bosluk: 20 }); const r = await gorselli(["a", "b", "c", "d"].map(b), new Map([["u/a", s.png]]), { sablon: x.kod, baski: "ekonomik" }); expect(r.sayfa, x.kod).toBeLessThanOrEqual(4); const tek = (await gorselli([b("a")], new Map([["u/a", s.png]]), { sablon: x.kod, baski: "ekonomik" })).koyu; expect(tek.length, `${x.kod} ${kutu}`).toBe(1); }
+    const uzun = await serit(300, 60); for (const x of SABLONLAR) { const r = await gorselli([{ t: "gorsel", id: "z", path: "u/a", w: uzun.w, h: uzun.h, en: 100, hiza: "orta", aciklama: "", kutu: "ornek" }], new Map([["u/a", uzun.png]]), { sablon: x.kod }); expect(r.sayfa, x.kod).toBe(1); }
+  }, 120_000);
 });
 describe("PDF", () => {
   it("10 sayfalık kaynak 5-10 sayfalık föy olur, metin seçilebilir ve eksiksizdir", async () => {
-    for (const s of SABLONLAR.filter((x) => x.kod !== "ilkokul")) { const r = await bas(c.bloklar.filter((b) => b.t !== "gorsel"), { sablon: s.kod, font: s.font, punto: s.punto }); expect(r.sayfa, s.kod).toBeGreaterThanOrEqual(5); expect(r.sayfa, s.kod).toBeLessThanOrEqual(10); const m = bosluksuz((await metin(r.pdf)).join("")); for (const k of ["Sürtünmekuvveti", "Kilogram", "ölçülebilen", "Özet", "Işık"]) expect(m.toLocaleLowerCase("tr"), `${s.kod} ${k}`).toContain(k.toLocaleLowerCase("tr")); }
+    for (const s of SABLONLAR.filter((x) => x.kod !== "ilkokul")) { const r = await bas(l10, { sablon: s.kod, font: s.font, punto: s.punto }); expect(r.sayfa, s.kod).toBeGreaterThanOrEqual(5); expect(r.sayfa, s.kod).toBeLessThanOrEqual(10); const m = bosluksuz((await metin(r.pdf)).join("")); for (const k of ["Sürtünmekuvveti", "Kilogram", "ölçülebilen", "Özet", "Işık"]) expect(m.toLocaleLowerCase("tr"), `${s.kod} ${k}`).toContain(k.toLocaleLowerCase("tr")); }
   }, 60_000);
   it("başlık sayfa sonunda tek kalmaz, sığan tablo bölünmez", async () => {
     for (let n = 14; n <= 30; n += 2) { const l: Blok[] = [{ t: "paragraf", id: yeniId(), metin: Array(n).fill("Satır satır uzayan bir anlatım metni burada yer alır.").join("\n") }, { t: "baslik", id: yeniId(), seviye: 1, metin: "BAŞLIKX" }, { t: "tablo", id: yeniId(), baslik: "", satirlar: [["İLKX", "b"], ...Array.from({ length: 8 }, (_, i) => [`s${i}`, "x"]), ["SONX", "y"]], ustSatir: true }]; const s = (await metin((await bas(l)).pdf)).map(bosluksuz), i = s.findIndex((x) => x.includes("BAŞLIKX")); expect(s[i]).toContain("İLKX"); expect(s[i]).toContain("SONX"); }
   }, 60_000);
   it("sayfa sonu yeni sayfa açar, boş sayfa bırakmaz", async () => { const p = (m: string): Blok => ({ t: "paragraf", id: yeniId(), metin: m }), k = (): Blok => ({ t: "sayfa", id: yeniId() }); expect((await bas([p("a"), k(), p("b")])).sayfa).toBe(2); expect((await bas([k(), p("a"), k(), k(), p("b"), k()])).sayfa).toBe(2); });
-  it("siyah beyaz baskıda renk kullanmaz", async () => { for (const s of SABLONLAR) { const r = await bas(c.bloklar.filter((b) => b.t !== "gorsel").slice(0, 14), { sablon: s.kod, baski: "siyah" }), d = await openPdf(r.pdf), g = await renderPdfPage(d, 1, { ocr: false }), px = g.canvas.getContext("2d").getImageData(0, 0, g.canvas.width, g.canvas.height).data; let renkli = 0; for (let i = 0; i < px.length; i += 4) if (Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]) > 12) renkli++; expect(renkli, s.kod).toBe(0); } }, 60_000);
+  it("siyah beyaz baskıda renk kullanmaz", async () => { for (const s of SABLONLAR) { const r = await bas(l10.slice(0, 14), { sablon: s.kod, baski: "siyah" }), d = await openPdf(r.pdf), g = await renderPdfPage(d, 1, { ocr: false }), px = g.canvas.getContext("2d").getImageData(0, 0, g.canvas.width, g.canvas.height).data; let renkli = 0; for (let i = 0; i < px.length; i += 4) if (Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]) > 12) renkli++; expect(renkli, s.kod).toBe(0); } }, 60_000);
 });
 it("geçersiz içerik kaydedilmez", () => { expect(docSema.safeParse({ tasarim: {}, bloklar: [{ t: "gorsel", id: "a", path: "https://baska.site/x.png" }] }).success).toBe(false); });

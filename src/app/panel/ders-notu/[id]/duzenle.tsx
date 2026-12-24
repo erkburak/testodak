@@ -1,20 +1,22 @@
 "use client";
 import clsx from "clsx";
-import { Check, ChevronLeft, CloudOff, Download, LoaderCircle, Printer, Redo2, Undo2 } from "lucide-react";
+import { Check, ChevronLeft, CloudOff, Download, LoaderCircle, Printer, Scissors, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { btn } from "@/components/btn";
 import { Bloklar } from "@/components/not/bloklar";
 import { Onizleme } from "@/components/not/onizleme";
 import { BilgiAlanlari, TasarimPaneli, type Bilgi } from "@/components/not/tasarim";
-import { IconButton, Note, toast } from "@/components/ui";
+import { Button, IconButton, Note, toast } from "@/components/ui";
 import { img, msg, upload } from "@/lib/istemci";
 import { yeniBlok, type Blok, type Tasarim } from "@/lib/not/model";
 import type { NotKaydi } from "@/lib/not/sunucu";
+import { bloklara, type Oge } from "@/lib/not/parca";
+import { NotMasasi } from "../masa";
 type Hal = Bilgi & { tasarim: Tasarim; bloklar: Blok[] };
 export async function gorselYukle(f: File) { const b = await createImageBitmap(f, { imageOrientation: "from-image" }).catch(() => { throw new Error("Görsel açılamadı. JPG, PNG ya da WEBP seçin."); }), o = { w: b.width, h: b.height }; b.close(); return { path: await upload(f, { images: true, maxMb: 15 }), ...o }; }
-export function NotEditoru({ ilk, logoVar, filigransiz }: { ilk: NotKaydi; logoVar: boolean; filigransiz: boolean }) {
-  const [h, setH] = useState<Hal>({ title: ilk.title, subject: ilk.subject, grade: ilk.grade, topic: ilk.topic, ...ilk.doc }), [secili, setSecili] = useState<string | null>(null), [sekme, setSekme] = useState<"icerik" | "tasarim" | "onizleme">("icerik"), [durum, setDurum] = useState<"kayitli" | "bekliyor" | "kaydediliyor" | "hata">("kayitli"), [hata, setHata] = useState(""), [surum, setSurum] = useState(ilk.version), [, ciz] = useState(0);
+export function NotEditoru({ uid, ilk, logoVar, filigransiz }: { uid: string; ilk: NotKaydi; logoVar: boolean; filigransiz: boolean }) {
+  const [h, setH] = useState<Hal>({ title: ilk.title, subject: ilk.subject, grade: ilk.grade, topic: ilk.topic, ...ilk.doc }), [secili, setSecili] = useState<string | null>(null), [sekme, setSekme] = useState<"icerik" | "tasarim" | "onizleme">("icerik"), [durum, setDurum] = useState<"kayitli" | "bekliyor" | "kaydediliyor" | "hata">("kayitli"), [hata, setHata] = useState(""), [surum, setSurum] = useState(ilk.version), [, ciz] = useState(0), [masa, setMasa] = useState(false), [ekleniyor, setEkleniyor] = useState("");
   const cur = useRef(h), geri = useRef<Hal[]>([]), ileri = useRef<Hal[]>([]), sonZaman = useRef(0), ver = useRef(ilk.version), kirli = useRef(false), ucus = useRef<Promise<void> | null>(null), kilit = useRef(false), saat = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Art arda kayıt: aynı anda tek istek gider, bu sırada yapılan değişiklik ardından gönderilir. */
   const kaydet = useCallback((): Promise<void> => { clearTimeout(saat.current); if (ucus.current) return ucus.current; if (!kirli.current || kilit.current) return Promise.resolve();
@@ -29,7 +31,10 @@ export function NotEditoru({ ilk, logoVar, filigransiz }: { ilk: NotKaydi; logoV
   const sayfaEkle = (son: string | null) => { const y = { ...yeniBlok("baslik"), metin: "Yeni başlık" } as Blok, p = yeniBlok("paragraf"); if (p.t === "paragraf") p.metin = "Metninizi buraya yazın."; yap((l) => { const i = son ? l.findIndex((b) => b.id === son) + 1 : l.length, sonra = l[i]; return [...l.slice(0, i), yeniBlok("sayfa"), y, p, ...(sonra && sonra.t !== "sayfa" ? [yeniBlok("sayfa")] : []), ...l.slice(i)]; }); setSekme("icerik"); listede(y.id); };
   const sayfaSil = (ids: string[], no: number) => { const s = new Set(ids); yap((l) => { const i = l.findIndex((b) => s.has(b.id)); return l.filter((b, k) => !s.has(b.id) && !(k === i - 1 && b.t === "sayfa")); }); ciz((n) => n + 1); toast(`${no}. sayfada başlayan ${ids.length} bölüm silindi. Geri almak için geri al düğmesini kullanın.`, "notr"); };
   const indir = async (yazdir: boolean) => { const w = yazdir ? window.open("about:blank") : null; await kaydet(); if (kirli.current) { w?.close(); toast("Önce kaydedilemeyen değişikliği çözün.", "kotu"); return; } const u = `/api/ders-notu/${ilk.id}/pdf`; if (w) w.location.href = u; else { const a = document.createElement("a"); a.href = `${u}?indir=1`; a.download = ""; a.click(); } };
+  /** İşaretlenen parçalar seçili bölümün altına, seçim yoksa sona eklenir. */
+  const parcaEkle = async (l: Oge[]) => { setEkleniyor("Kaydediliyor"); try { const n = await bloklara(l, setEkleniyor); yap((q) => { const i = secili ? q.findIndex((b) => b.id === secili) + 1 : 0; return i ? [...q.slice(0, i), ...n, ...q.slice(i)] : [...q, ...n]; }); setMasa(false); setSekme("icerik"); toast(`${l.length} parça nota eklendi.`); if (n[0]) listede(n[0].id); return true; } catch (e) { toast(msg(e), "kotu"); return false; } finally { setEkleniyor(""); } };
   const kontrol = h.bloklar.filter((b) => b.kontrol).length, S = [["icerik", "İçerik"], ["tasarim", "Tasarım"], ["onizleme", "Önizleme"]] as const;
+  if (masa) return <NotMasasi anahtar={`${uid}:not-ek`} dosyaAnahtari={`${uid}:not-son`} baslik="Sayfadan parça ekle" dugme="Nota ekle" mesgul={ekleniyor} onDevam={parcaEkle} onGeri={() => setMasa(false)} />;
   return <div>
     <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2"><Link href="/panel/ders-notu" aria-label="Ders notlarına dön" className="grid size-9 place-items-center rounded-lg text-soft hover:bg-ink/5"><ChevronLeft className="size-5" /></Link><h1 className="min-w-0 flex-1 truncate text-xl font-semibold sm:text-2xl">{h.title || "Adsız ders notu"}</h1>
       <span role="status" className={clsx("flex items-center gap-1.5 text-sm", durum === "hata" ? "text-rose" : "text-faint")}>{durum === "kayitli" ? <><Check className="size-4" />Kaydedildi</> : durum === "hata" ? <><CloudOff className="size-4" />Kaydedilemedi</> : <><LoaderCircle className="size-4 animate-spin" />Kaydediliyor</>}</span>
@@ -37,6 +42,6 @@ export function NotEditoru({ ilk, logoVar, filigransiz }: { ilk: NotKaydi; logoV
     {hata && <Note t="kotu" className="mb-3">{hata}</Note>}
     <div role="tablist" className="mb-3 flex gap-1 rounded-xl bg-ink/[0.05] p-1 lg:w-fit">{S.map(([k, ad]) => <button key={k} role="tab" aria-selected={sekme === k} type="button" onClick={() => setSekme(k)} className={clsx("flex-1 rounded-lg px-4 py-2 text-[15px] font-medium", k === "onizleme" && "lg:hidden", sekme === k ? "bg-white shadow-card" : "text-soft")}>{ad}{k === "icerik" && kontrol > 0 && <span className="ml-1.5 rounded-full bg-butter px-1.5 text-xs text-sun">{kontrol}</span>}</button>)}</div>
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,46%)]">
-      <div className={clsx("min-w-0", sekme === "onizleme" && "hidden lg:block")}>{sekme === "tasarim" ? <TasarimPaneli t={h.tasarim} on={tasarim} logoVar={logoVar} filigransiz={filigransiz} /> : <><details className="kart mb-2" open={!h.subject && !h.topic}><summary className="px-4 py-3 font-medium">Başlık, ders, sınıf ve konu</summary><div className="grid gap-3 px-4 pb-4 sm:grid-cols-2"><BilgiAlanlari v={h} on={(p) => degis((x) => ({ ...x, ...p }))} /></div></details><Bloklar bloklar={h.bloklar} yap={yap} secili={secili} sec={setSecili} gorselUrl={img} gorselYukle={gorselYukle} /></>}</div>
+      <div className={clsx("min-w-0", sekme === "onizleme" && "hidden lg:block")}>{sekme === "tasarim" ? <TasarimPaneli t={h.tasarim} on={tasarim} logoVar={logoVar} filigransiz={filigransiz} /> : <><details className="kart mb-2" open={!h.subject && !h.topic}><summary className="px-4 py-3 font-medium">Başlık, ders, sınıf ve konu</summary><div className="grid gap-3 px-4 pb-4 sm:grid-cols-2"><BilgiAlanlari v={h} on={(p) => degis((x) => ({ ...x, ...p }))} /></div></details><Button v="ikincil" className="mb-1 w-full" onClick={() => setMasa(true)}><Scissors className="size-4" />PDF ya da fotoğraftan parça ekle</Button><Bloklar bloklar={h.bloklar} yap={yap} secili={secili} sec={setSecili} gorselUrl={img} gorselYukle={gorselYukle} /></>}</div>
       <div className={clsx("h-[calc(100dvh-11rem)] min-h-96 min-w-0 lg:sticky lg:top-20 lg:block lg:h-[calc(100dvh-7rem)]", sekme !== "onizleme" && "hidden")}><Onizleme url={`/api/ders-notu/${ilk.id}/pdf?onizleme=1&v=${surum}`} secili={secili} sec={listede} sayfaEkle={sayfaEkle} sayfaSil={sayfaSil} /></div></div></div>;
 }
