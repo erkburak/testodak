@@ -1,3 +1,4 @@
+/** Çıktılarda hiçbir pakette Testodak ibaresi yoktur; "filigransiz" anahtarı öğretmenin kendi logo ve filigranını açar. */
 /** Paket sınırlarının tek tanımı: fiyat tablosu, yönetim formu ve sunucu denetimi buradan okur. Sayılarda 0 = sınırsız. */
 export interface PlanLimits { maks_soru: number; aylik_sinav: number; optik_depo: number; online_katilimci: number; online_esz: number; maks_pdf_sayfa: number; gelismis: boolean; online: boolean; optik: boolean; kitapcik: boolean; filigransiz: boolean; rapor: boolean }
 type Anahtar<T> = { [K in keyof PlanLimits]: PlanLimits[K] extends T ? K : never }[keyof PlanLimits];
@@ -13,7 +14,7 @@ export const SATIRLAR: Satir[] = [
   { tur: "acik", k: "gelismis", ad: "Gelişmiş test ayarları", bilgi: "Online testte sınav şifresi, soruları karıştırma ve şıkları karıştırma." },
   { tur: "acik", k: "kitapcik", ad: "A/B/C/D kitapçıkları" },
   { tur: "acik", k: "rapor", ad: "PDF ve Excel raporları" },
-  { tur: "acik", k: "filigransiz", ad: "Kendi logonuz, Testodak ibaresiz PDF" },
+  { tur: "acik", k: "filigransiz", ad: "PDF’lerde kendi logonuz ve filigranınız" },
   { tur: "sayi", k: "maks_pdf_sayfa", ad: "Yapay zekâya verilebilen kaynak sayfası", enAz: 1, enCok: 200 },
 ];
 export const sayi = (n: number) => (n ? n.toLocaleString("tr-TR") : "Sınırsız");

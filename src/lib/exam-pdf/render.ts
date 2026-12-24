@@ -10,7 +10,7 @@ import { alanlar, resmiMetin, satirlar, satirMetni, type ExamSettings } from "..
 import { LABELS, type Question } from "../soru";
 import { dizgi, type Piece } from "./dizgi";
 export interface PdfItem { q: Question; points: number; optionOrder: string; answer: string }
-export interface PdfExam { title: string; grade: number | null; subject: string | null; duration: number | null; settings: ExamSettings; items: PdfItem[]; booklet?: string; images: Map<string, Buffer>; logo?: Buffer | null; brand: boolean; mode: "sinav" | "anahtar" }
+export interface PdfExam { title: string; grade: number | null; subject: string | null; duration: number | null; settings: ExamSettings; items: PdfItem[]; booklet?: string; images: Map<string, Buffer>; logo?: Buffer | null; mode: "sinav" | "anahtar" }
 const PT = 72 / 25.4;
 /** Görselin üstünde ve altında kalan beyaz pay (yüksekliğe oranı). */
 async function beyazPay(d: Buffer): Promise<{ ust: number; alt: number }> {
@@ -23,7 +23,7 @@ export function keyText(i: Pick<PdfItem, "q" | "answer">) { if (i.q.type !== "es
 
 export async function renderExam(e: PdfExam): Promise<Buffer> {
   const s = e.settings, [a, b] = MM[s.kagit], [W, H] = s.yon === "dikey" ? [a, b] : [b, a], M = Math.min(s.kenar, W / 6);
-  const doc = new PDFDocument({ size: [W, H], margin: 0, autoFirstPage: false, bufferPages: true, info: { Title: e.title, Author: s.ogretmen || "Testodak", Creator: "Testodak" } });
+  const doc = new PDFDocument({ size: [W, H], margin: 0, autoFirstPage: false, bufferPages: true, info: { Title: e.title, Author: s.ogretmen, Creator: "" } });
   const chunks: Buffer[] = [], end = new Promise<Buffer>((ok, no) => { doc.on("data", (c) => chunks.push(c)); doc.on("end", () => ok(Buffer.concat(chunks))); doc.on("error", no); });
   const dir = path.join(process.cwd(), "assets/fonts"); for (const f of new Set([s.font, "NotoSans"])) { doc.registerFont(f, path.join(dir, `${f}_400Regular.ttf`)); doc.registerFont(f + "-B", path.join(dir, `${f}_700Bold.ttf`)); }
   const Z = s.punto;
@@ -46,7 +46,7 @@ export async function renderExam(e: PdfExam): Promise<Buffer> {
     return out;
   }
   const rule = (h: number, w: number): Piece => ({ h, alt: 2, draw: (x, y) => { doc.moveTo(x, y + h - 2).lineTo(x + w, y + h - 2).lineWidth(0.4).strokeColor("#999").dash(1.5, { space: 2 }).stroke().undash(); } });
-  const cols = Math.min(s.sutun, W < 450 ? 2 : 3), G = cols > 1 ? 22 : 0, colW = (W - 2 * M - G * (cols - 1)) / cols, brand = e.brand, top0 = M + (s.ustBilgi || e.booklet ? 14 : 0), bottom = H - M - (s.sayfaNo || s.altBilgi || brand ? 14 : 0), fullH = bottom - top0;
+  const cols = Math.min(s.sutun, W < 450 ? 2 : 3), G = cols > 1 ? 22 : 0, colW = (W - 2 * M - G * (cols - 1)) / cols, top0 = M + (s.ustBilgi || e.booklet ? 14 : 0), bottom = H - M - (s.sayfaNo || s.altBilgi ? 14 : 0), fullH = bottom - top0;
   function question(it: PdfItem, n: number, maxH: number): Piece[] {
     const { q } = it, num = `${n}.`, orig = q.images.filter((i) => i.kind === "orijinal"), more = q.images.filter((i) => i.kind === "ek"), pts = s.puanGoster && it.points > 0 ? ` (${it.points.toLocaleString("tr-TR")} puan)` : "", d = Math.max(16, doc.font(fn(true)).fontSize(Z).widthOfString(num + " ") + 2), w = colW - d;
     const label = (h: number): Piece => ({ h: 0, ust: h + inline(`**${num}**`, 60)[0].ust!, draw: (x, y) => paint(inline(`**${num}**`, 60), x, y + h) });
@@ -116,7 +116,7 @@ export async function renderExam(e: PdfExam): Promise<Buffer> {
   for (let i = 0; i < range.count; i++) {
     doc.switchToPage(i); const t = (v: string, x: number, yy: number, w: number, al: "left" | "center" | "right", z = 7.5) => { doc.font(fn(false, "NotoSans")).fontSize(z).fillColor("#444"); const tw = doc.widthOfString(v); doc.text(v, al === "left" ? x : al === "center" ? x + (w - tw) / 2 : x + w - tw, yy, { lineBreak: false }); };
     if (s.ustBilgi) t(s.ustBilgi, M, M - 4, W - 2 * M, "left"); if (e.booklet && i) t(`${e.booklet} KİTAPÇIĞI`, M, M - 4, W - 2 * M, "right");
-    if (s.altBilgi) t(s.altBilgi, M, H - M - 4, W - 2 * M, "left"); if (s.sayfaNo) t(`${i + 1} / ${range.count}`, M, H - M - 4, W - 2 * M, "center"); if (brand) t("Testodak ile hazırlandı", M, H - M - 4, W - 2 * M, "right", 6.5);
+    if (s.altBilgi) t(s.altBilgi, M, H - M - 4, W - 2 * M, "left"); if (s.sayfaNo) t(`${i + 1} / ${range.count}`, M, H - M - 4, W - 2 * M, "center");
     if (e.mode === "sinav" && s.sutunCizgisi) for (let c = 1; c < cols; c++) if (i < range.count - 1 || used[i] > c) { const x = M + c * (colW + G) - G / 2; doc.moveTo(x, starts[i]).lineTo(x, bottom).lineWidth(0.5).strokeColor("#aaa").stroke(); }
   }
   doc.end(); return end;

@@ -40,7 +40,7 @@ export type BlokTur = Blok["t"];
 export type Kaynak = z.infer<typeof kaynak>;
 export const tasarimSema = z.object({
   sablon: z.enum(SABLONLAR.map((s) => s.kod) as [SablonKod, ...SablonKod[]]).default("modern"), renk: z.string().regex(/^#[0-9a-f]{6}$/i).default("#1f5f8b"), font: z.enum(FONTLAR.map((f) => f[0]) as [FontKod, ...FontKod[]]).default("Poppins"), punto: z.number().min(8).max(20).default(10.5),
-  baski: z.enum(["renkli", "ekonomik", "siyah"]).default("renkli"), ogretmen: z.string().max(120).default(""), kurum: z.string().max(160).default(""), ustBilgi: z.string().max(160).default(""), altBilgi: z.string().max(160).default(""), sayfaNo: z.boolean().default(true), adAlani: z.boolean().default(true), logo: z.boolean().default(false),
+  baski: z.enum(["renkli", "ekonomik", "siyah"]).default("renkli"), ogretmen: z.string().max(120).default(""), kurum: z.string().max(160).default(""), ustBilgi: z.string().max(160).default(""), altBilgi: z.string().max(160).default(""), sayfaNo: z.boolean().default(true), adAlani: z.boolean().default(true), logo: z.boolean().default(false), filigran: z.string().max(60).default(""),
 });
 export type Tasarim = z.infer<typeof tasarimSema>;
 export const docSema = z.object({ tasarim: tasarimSema, bloklar: z.array(blokSema).max(1500, "Bir ders notunda en fazla 1500 bölüm olabilir.") });

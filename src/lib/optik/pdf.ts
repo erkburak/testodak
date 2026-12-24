@@ -5,7 +5,7 @@ const MM = 72 / 25.4;
 interface Head { title: string; school: string; subject: string }
 export const renderForm = (spec: FormSpec, o: Head) => renderForms([{ spec, booklet: "" }], o);
 export async function renderForms(all: { spec: FormSpec; booklet: string }[], o: Head): Promise<Buffer> {
-  const doc = new PDFDocument({ size: "A4", margin: 0, autoFirstPage: false, info: { Title: `${o.title} optik form`, Creator: "Testodak" } }), chunks: Buffer[] = [], end = new Promise<Buffer>((ok, no) => { doc.on("data", (c) => chunks.push(c)); doc.on("end", () => ok(Buffer.concat(chunks))); doc.on("error", no); });
+  const doc = new PDFDocument({ size: "A4", margin: 0, autoFirstPage: false, info: { Title: `${o.title} optik form`, Creator: "" } }), chunks: Buffer[] = [], end = new Promise<Buffer>((ok, no) => { doc.on("data", (c) => chunks.push(c)); doc.on("end", () => ok(Buffer.concat(chunks))); doc.on("error", no); });
   const dir = path.join(process.cwd(), "assets/fonts"); doc.registerFont("n", path.join(dir, "NotoSans_400Regular.ttf")); doc.registerFont("b", path.join(dir, "NotoSans_700Bold.ttf")); for (const { spec: f, booklet } of all) {
   doc.addPage(); doc.scale(MM);
   const L = formLayout(f), T = (s: string, x: number, y: number, z: number, p: { b?: boolean; c?: string; w?: number; a?: "left" | "center" | "right" } = {}) => { doc.font(p.b ? "b" : "n").fontSize(z).fillColor(p.c ?? "#000"); let t = s; if (p.w) while (t.length > 1 && doc.widthOfString(t) > p.w) t = t.slice(0, -2) + "…"; const w = doc.widthOfString(t); doc.text(t, p.a === "center" ? x - w / 2 : p.a === "right" ? x - w : x, y, { lineBreak: false, baseline: "alphabetic" }); };
@@ -22,7 +22,7 @@ export async function renderForms(all: { spec: FormSpec; booklet: string }[], o:
   doc.lineWidth(0.25).strokeColor("#888").moveTo(13, 122).lineTo(197, 122).stroke(); T("Cevaplar", 13, 120, 3.4, { b: true });
   for (const x of L.groups) for (const b of x.bubbles) { doc.lineWidth(0.3).strokeColor("#333").circle(b.x, b.y, R).stroke(); T(b.label, b.x, b.y + 0.95, 2.6, { a: "center", c: "#8a8a8a" }); }
   L.cols.forEach((c, k) => { for (let r = 0; r < c.rows; r++) { const i = k * 25 + r, y = L.answersY + r * 6; T(`${i + 1}.`, c.x + 6.5, y + 1.1, 3.1, { b: true, a: "right" }); if (f.rows[i].k === "yok") T("kâğıda yazın", c.x + 9, y + 1, 2.7, { c: "#555" }); if (r && r % 5 === 0) doc.lineWidth(0.12).strokeColor("#aaa").moveTo(c.x, y - 3).lineTo(c.x + 38, y - 3).stroke(); } });
-  T("testodak", 105, 285, 2.8, { a: "center", c: "#777" });
+  
   }
   doc.end(); return end;
 }

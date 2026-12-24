@@ -5,7 +5,7 @@ import { dizgi, type Piece } from "../exam-pdf/dizgi";
 import { parseMarkup } from "../markup";
 import { CERCEVELER, KUTULAR, SABLONLAR, type Blok, type KutuTur, type NotDoc } from "./model";
 /** Ders notu PDF motoru: gerçek metin ve vektör çizim. Önce bütün bölümler ölçülür, sonra sayfa kurallarına göre yerleştirilir. */
-export interface NotPdf { title: string; subject: string | null; grade: number | null; topic: string | null; doc: NotDoc; images: Map<string, Buffer>; logo?: Buffer | null; marka: boolean; /** Önizlemede her bölümün yeri PDF'e işaret olarak yazılır */ isaret?: boolean }
+export interface NotPdf { title: string; subject: string | null; grade: number | null; topic: string | null; doc: NotDoc; images: Map<string, Buffer>; logo?: Buffer | null; /** Önizlemede her bölümün yeri PDF'e işaret olarak yazılır */ isaret?: boolean }
 interface Cerceve { sol: number; sag: number; ust: number; alt: number; ciz: (x: number, y: number, w: number, h: number, ilk: boolean, son: boolean) => void }
 interface Grup { id: string; tip: "metin" | "kutu" | "tablo" | "gorsel" | "baslik" | "sayfa"; ust: number; p: Piece[]; c?: Cerceve; bas?: Piece; kucult?: (h: number) => Piece[]; /** Bölünmeyen çerçeveli görsel: verilen yüksekliğe sığacak hâlini kurar */ sigdir?: (h: number) => Grup; ad?: string }
 const W = 595.28, H = 841.89, KARE = 10;
@@ -22,7 +22,7 @@ const TUR: Record<KutuTur, string> = { bilgi: "#e08600", tanim: "#1c6fd1", uyari
 
 export async function notPdf(e: NotPdf): Promise<{ pdf: Buffer; sayfa: number }> {
   const t = e.doc.tasarim, S = t.sablon, varsayilan = SABLONLAR.find((s) => s.kod === S)!, Z = t.punto, eko = t.baski === "ekonomik", sb = t.baski === "siyah";
-  const doc = new PDFDocument({ size: [W, H], margin: 0, autoFirstPage: false, bufferPages: true, lang: "tr-TR", info: { Title: e.title, Author: t.ogretmen || "Testodak", Creator: "Testodak" } } as PDFKit.PDFDocumentOptions);
+  const doc = new PDFDocument({ size: [W, H], margin: 0, autoFirstPage: false, bufferPages: true, lang: "tr-TR", info: { Title: e.title, Author: t.ogretmen, Creator: "" } } as PDFKit.PDFDocumentOptions);
   const chunks: Buffer[] = [], end = new Promise<Buffer>((ok, no) => { doc.on("data", (c) => chunks.push(c)); doc.on("end", () => ok(Buffer.concat(chunks))); doc.on("error", no); });
   const basFont: string = t.font === varsayilan.font && (S === "renkli" || S === "ilkokul") ? "Baloo2" : t.font, dir = path.join(process.cwd(), "assets/fonts");
   for (const f of new Set<string>([t.font, basFont, "NotoSans"])) { doc.registerFont(f, path.join(dir, `${f}_400Regular.ttf`)); doc.registerFont(`${f}-B`, path.join(dir, `${f}_700Bold.ttf`)); }
@@ -181,14 +181,16 @@ export async function notPdf(e: NotPdf): Promise<{ pdf: Buffer; sayfa: number }>
     const c = S === "renkli" || S === "ilkokul" ? koyu(ana, 0.05) : GRI, y = S === "premium" ? 38 : S === "ilkokul" ? 20 : 28; tek(s, X, y, G, { z: 8.5, color: c, bold: S === "renkli" || S === "ilkokul" }, D); if (r) tek(r, X, y, G, { z: 8.5, color: c, align: "right" }, D); if (S === "renkli") hat(X, y + 14, X + G, y + 14, ana, 2); else if (S === "premium") hat(X, y + 14, X + G, y + 14, "#b08d3c", 0.8); else if (S !== "ilkokul") hat(X, y + 14, X + G, y + 14, S === "matfen" ? ana : "#c5ccd4", S === "matfen" ? 1 : 0.6);
   };
   const altCiz = (i: number, n: number) => {
-    const no = String(i + 1), y = H - { modern: 38, renkli: 37, minimal: 34, premium: 46, matfen: 36, ilkokul: 26 }[S], c = S === "ilkokul" ? "#1b5e2a" : GRI, yan = [t.altBilgi, e.marka ? "Testodak ile hazırlandı" : ""].filter(Boolean).join("  ·  "); if (S === "modern" || S === "matfen") hat(X, y - 7, X + G, y - 7, S === "matfen" ? ana : "#c5ccd4", S === "matfen" ? 1 : 0.6);
+    const no = String(i + 1), y = H - { modern: 38, renkli: 37, minimal: 34, premium: 46, matfen: 36, ilkokul: 26 }[S], c = S === "ilkokul" ? "#1b5e2a" : GRI, yan = t.altBilgi; if (S === "modern" || S === "matfen") hat(X, y - 7, X + G, y - 7, S === "matfen" ? ana : "#c5ccd4", S === "matfen" ? 1 : 0.6);
     if (yan) tek(kisalt(yan, G - 90, 8), X, y, G, { z: 8, color: c }, D); if (!t.sayfaNo) return;
     if (S === "renkli" || S === "ilkokul") { const r = S === "ilkokul" ? 15 : 12, cx = X + G - r, cy = S === "ilkokul" ? H - 34 : y + 4, k = S === "ilkokul" ? "#e8590c" : ana; doc.circle(cx, cy, r).fill(eko ? "#ffffff" : R(k)); if (eko) cizgi(() => doc.circle(cx, cy, r), k, 1.2); tek(no, cx - r, cy - (S === "ilkokul" ? 9.5 : 8), r * 2, { z: S === "ilkokul" ? 14 : 11.5, bold: true, align: "center", color: ters(k) }); }
     else if (S === "premium") { if (!yan) { hat(W / 2 - 36, y + 5, W / 2 - 14, y + 5, "#b08d3c"); hat(W / 2 + 14, y + 5, W / 2 + 36, y + 5, "#b08d3c"); } tek(no, X, y - 1, G, { z: 10, bold: true, align: yan ? "right" : "center", color: ana }); } else tek(S === "minimal" ? no : `${no} / ${n}`, X, y, G, { z: 8.5, bold: S === "matfen", align: "right", color: S === "matfen" ? ana : GRI }, D);
   };
 
   /* ---------- Yerleştirme ---------- */
-  let y = 0, bosSayfa = true, son = ""; const yeniSayfa = () => { const ilk = doc.bufferedPageRange().count === 0; doc.addPage({ size: [W, H], margin: 0 }); zeminCiz(ilk); y = ilk ? ilkUst() : TEPE; bosSayfa = true; }; yeniSayfa();
+  // Zeminin üstünde, içeriğin altında kalır.
+  const filigranCiz = () => { if (!t.filigran) return; const z = Math.min(90, (Math.hypot(W, H) * 0.62) / Math.max(4, t.filigran.length) / 0.55); doc.save(); doc.rotate(-Math.atan2(H, W) * 57.2958, { origin: [W / 2, H / 2] }); doc.font("NotoSans-B").fontSize(z).fillColor("#000").fillOpacity(0.06); doc.text(t.filigran, W / 2 - doc.widthOfString(t.filigran) / 2, H / 2 - z * 0.6, { lineBreak: false }); doc.restore(); doc.fillOpacity(1); };
+  let y = 0, bosSayfa = true, son = ""; const yeniSayfa = () => { const ilk = doc.bufferedPageRange().count === 0; doc.addPage({ size: [W, H], margin: 0 }); zeminCiz(ilk); filigranCiz(); y = ilk ? ilkUst() : TEPE; bosSayfa = true; }; yeniSayfa();
   const cH = (g: Grup) => (g.c ? g.c.ust + g.c.alt : 0) + (g.bas?.h ?? 0), boy = (g: Grup) => cH(g) + sum(g.p);
   /** Bölümün sayfada başlayabilmesi için gereken en az yer. */
   const enAz = (i: number): number => { const g = gruplar[i]; if (!g || g.tip === "sayfa") return 0; const b = boy(g); if (g.tip === "baslik") return g.ust + b + enAz(i + 1); if (g.tip === "gorsel" || g.sigdir) return g.ust + b * 0.8; if (g.tip === "tablo") return g.ust + (b <= TAM ? b : cH(g) + sum(g.p.slice(0, 2))); if (g.tip === "kutu") return g.ust + (b <= TAM * 0.45 ? b : cH(g) + sum(g.p.slice(0, 5))); return g.ust + sum(g.p.slice(0, g.p.length <= 3 ? 3 : 2)); };

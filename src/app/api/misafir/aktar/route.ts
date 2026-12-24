@@ -6,7 +6,7 @@ import { fromGen, insertQuestion } from "@/lib/sorular";
 import type { GenQuestion } from "@/lib/ai/uretim";
 import { putFile } from "@/lib/storage";
 export const maxDuration = 300;
-/** Misafirken yüklenen dosyayı hesaba taşır (Soru Kırp sayfasında açılır); AI sorularını bankaya ekler. */
+/** Misafirken yüklenen dosyayı hesaba taşır (Sınav Kağıdı Hazırla sayfasında açılır); AI sorularını bankaya ekler. */
 export const POST = api(async (_r, { user, token }) => {
   const jar = await cookies(), t = jar.get("misafir")?.value; if (!t) throw new AppError("Aktarılacak deneme bulunamadı.", 404);
   const [g] = await sql`update guest_sessions set claimed_by = ${user.id} where token_hash = ${sha(t)} and claimed_by is null and expires_at > now() returning *`; if (!g) { jar.delete("misafir"); throw new AppError("Bu deneme daha önce aktarılmış ya da süresi dolmuş.", 404); }

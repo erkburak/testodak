@@ -7,11 +7,11 @@
 | Alan | Durum |
 | --- | --- |
 | PDF/görsel analizi, soru başına kırpma, elle düzeltme | Çalışıyor, gerçek sınav PDF'leriyle sınandı |
-| Soru Kırp: birden çok PDF/JPG tarayıcıda anında açılır, öğretmen işaretler, boşluklar kırpılır, sorular sıralanır, kâğıt oluşur (AI ve sunucu işlemi gerektirmez) | Çalışıyor |
-| Soru Kırp içinde "Soruları bul": soruları tarayıcıda bulur, cevap anahtarını eşleştirir; taranmış sayfalar tarayıcıda Türkçe OCR ile okunur | Çalışıyor |
+| Sınav Kağıdı Hazırla: birden çok PDF/JPG tarayıcıda anında açılır, öğretmen işaretler, boşluklar kırpılır, sorular sıralanır, kâğıt oluşur (AI ve sunucu işlemi gerektirmez) | Çalışıyor |
+| Sınav Kağıdı Hazırla içinde "Soruları bul": soruları tarayıcıda bulur, cevap anahtarını eşleştirir; taranmış sayfalar tarayıcıda Türkçe OCR ile okunur | Çalışıyor |
 | Resmî yazılı başlığı (eğitim yılı, okul, sınıf, ders, dönem, sınav türü; AD-SOYAD, PUAN, NUMARA) ve düzenlenebilir diğer başlık biçimleri | Çalışıyor |
 | Soru boşluğu: toplu ya da soruya özel 15–50 mm, PDF’te yazıdan yazıya ölçülür (`tests/bosluk.test.ts`) | Çalışıyor |
-| Ders Notu: PDF ve görselden istenen yerleri işaretleyerek kırpma (AI'sız, tarayıcıda), soru numarasını silme, çerçeve ve başlık ekleme, tek parçayı yazıya çevirme, bölüm düzenleyicisi, 6 şablon, renkli/ekonomik/siyah beyaz gerçek PDF | Çalışıyor |
+| Ders Notu Hazırla: PDF ve görselden istenen yerleri işaretleyerek kırpma (AI'sız, tarayıcıda), soru numarasını silme, çerçeve ve başlık ekleme, tek parçayı yazıya çevirme, bölüm düzenleyicisi, 6 şablon, renkli/ekonomik/siyah beyaz gerçek PDF | Çalışıyor |
 | Soru bankası, sınav editörü, PDF çıktısı, A/B/C/D kitapçıkları, ZIP | Çalışıyor |
 | Kayıt, giriş, kayıtsız deneme, aylık AI sorusu hakkı, yönetim paneli | Çalışıyor (yerel ortamda sınandı) |
 | AI soru üretimi, görselden metin çıkarma | Kod hazır; **gerçek sağlayıcı anahtarıyla henüz sınanmadı** |
@@ -21,6 +21,7 @@
 | Optik form, kamerayla ve toplu okuma, düzeltme, puanlama, CSV | Çalışıyor (yapay bozulmuş görüntülerle sınandı; gerçek baskı ve telefonla denenmeli) |
 | Raporlar: sınıf, soru, konu, kazanım, öğrenci gelişimi; PDF, Excel, öğrenci belgeleri | Çalışıyor (yerel ortamda sınandı; dosya indirme ücretli paketlerde açık) |
 | Paketler: Ücretsiz (ayda 5 AI sorusu), Pro 99 TL (40), Kurumsal 149 TL (80) | Tanımlı; ödeme bağlanana kadar yönetim panelinden verilir |
+| Yönetimden öğretmenlere bildirim (herkese, pakete ya da tek kişiye), okunma sayısı ve geri çekme | Çalışıyor; yalnızca panel içi, e-posta gönderilmez |
 | Paket sınırları (soru, aylık sınav, optik kâğıt, katılımcı, eş zamanlı online sınav, gelişmiş ayarlar) | Çalışıyor; Yönetim > Planlar ekranından değişir, tanımı `src/lib/plan-sinir.ts` |
 | iyzico ile ödeme | P1, yapılmadı |
 | Kurum yönetimi, ortak soru bankası | P2, yalnızca veritabanı temeli var |
@@ -55,7 +56,7 @@ Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunu
 - `src/lib/pdf`: sayfa çizimi (PDF.js), metin/OCR, sütun ve soru sınırı bulma, mürekkep analiziyle kırpma. OpenCV yerine aynı işi yapan bağımsız bir piksel analizi kullanılır.
 - `src/lib/ai`: sağlayıcılar, görev bazlı model, yedek model, maliyet kaydı, üretim ve ikinci kez çözdürerek doğrulama.
 - `src/lib/jobs.ts`: arka plan işleri, kira süresi, soru hakkı iadesi.
-- `src/lib/kirp`: Soru Kırp sayfasının tarayıcı tarafı; dosya açma, kırpma, filigran ve gölge ayıklama, yarım çalışmayı cihazda saklama.
+- `src/lib/kirp`: Sınav Kağıdı Hazırla sayfasının tarayıcı tarafı; dosya açma, kırpma, filigran ve gölge ayıklama, yarım çalışmayı cihazda saklama.
 - `src/lib/not`: ders notu; `parca` (işaretlenen alanı hazırlama, numara silme, yükleme), `kesim` (satır araları), `model` (belge yapısı), `pdf` (dizgi). Sayfanın tamamı okunmaz; OCR yalnızca öğretmen bir parçada "Yazıya çevir" deyince çalışır.
 - `src/lib/exam-pdf`: sınav ve cevap anahtarı PDF'i.
 - `supabase/migrations`: şema, RLS, soru hakkı işlevleri (`credit_*`: 1 birim = 1 AI sorusu). Uygulama, kullanıcı verisini `withUser` ile RLS altında okur.
