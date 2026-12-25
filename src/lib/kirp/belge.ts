@@ -137,3 +137,16 @@ export async function altaEkle(a: Pick<Kirpim, "blob" | "w" | "h" | "num" | "bod
   const alt = p.height + gap, num = ust ? b.num && { x: (b.num.x * qw) / c.width, w: (b.num.w * qw) / c.width, y: (alt + b.num.y * qh) / c.height, h: (b.num.h * qh) / c.height } : a.num && { x: (a.num.x * p.width) / c.width, w: (a.num.w * p.width) / c.width, y: (a.num.y * p.height) / c.height, h: (a.num.h * p.height) / c.height }; p.close(); q.close();
   return { blob: await kodla(c), w: Math.round(c.width / k), h: Math.round(c.height / k), num, body: [a.body, b.body].filter(Boolean).join("\n") };
 }
+/** Aynı kitapçığın öbür sayfalarında hep aynı yerde duran baskıyı (filigranı) çıkarır; sorunun parçalarıyla aynı ölçüde bir görsel döner. */
+export async function filigranKatmani(docs: Belge[], parts: { doc: string; page: number; box: Box }[], w: number, h: number): Promise<Blob | null> {
+  const ara = 14, c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); let y = 0, var_ = false; const bitis = performance.now() + 9000;
+  if (Math.abs(parts.reduce((n, p) => n + Math.round(p.box.h * K), 0) + ara * (parts.length - 1) - h) > 3) return null;
+  for (const p of parts) { const b = docs.find((x) => x.id === p.doc), P = b?.pages[p.page - 1], H = Math.round(p.box.h * K);
+    if (b?.pdf && P) { const uygun = (n: number) => n !== p.page && Math.abs(b.pages[n - 1].w - P.w) + Math.abs(b.pages[n - 1].h - P.h) < 1, hepsi = b.pages.map((_, i) => i + 1).filter(uygun).sort((x, z) => Math.abs(x - p.page) - Math.abs(z - p.page)), yuz = hepsi.filter((n) => n % 2 === p.page % 2), l = (yuz.length >= 4 ? yuz : hepsi).slice(0, 7), s: Uint8ClampedArray[] = []; let W = 0, Y = 0;
+      if (l.length >= 3) for (const n of l) { if (performance.now() > bitis && s.length >= 3) break; const r = ciz(b, n, p.box, K); await r.done; W = r.canvas.width; Y = r.canvas.height; s.push(r.canvas.getContext("2d")!.getImageData(0, 0, W, Y).data); r.canvas.width = 0; }
+      if (s.length >= 3) { const im = new ImageData(W, Y), o = im.data.fill(255), L = new Array<number>(s.length), need = Math.ceil(s.length * 0.6);
+        for (let i = 0; i < o.length; i += 4) { let ak = 0; for (let k = 0; k < s.length; k++) { L[k] = (s[k][i] * 3 + s[k][i + 1] * 6 + s[k][i + 2]) / 10; if (L[k] < 247) ak++; } if (ak < need) continue; const m = [...L].sort((a, z) => a - z)[s.length >> 1]; if (m >= 247) continue; let n = 0, at = 0; for (let k = 0; k < s.length; k++) if (Math.abs(L[k] - m) < 10) { n++; at = k; } if (n >= need) { o[i] = s[at][i]; o[i + 1] = s[at][i + 1]; o[i + 2] = s[at][i + 2]; var_ = true; } }
+        const t = document.createElement("canvas"); t.width = W; t.height = Y; t.getContext("2d")!.putImageData(im, 0, 0); g.drawImage(t, 0, y); } }
+    y += H + ara; }
+  return var_ ? new Promise((r) => c.toBlob(r, "image/png")) : null;
+}
