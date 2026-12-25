@@ -90,7 +90,7 @@ Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunu
 
 ## Okul öncesi alanı
 
-Kayıtta "Okul Öncesi Öğretmeni" seçen kullanıcı `/panel` yerine `/anaokulu` alanına girer (`teacher_settings.teacher_type`). Diğer öğretmenler bu alana ve API'sine erişemez.
+Karşılama ekranında "Okul Öncesi Öğretmeni" seçen kullanıcı `/panel` yerine `/anaokulu` alanına girer (`teacher_settings.teacher_type`). Diğer öğretmenler bu alana ve API'sine erişemez.
 
 - İçerik üretimi yapay zekâsız çalışır: `src/lib/okuloncesi/` altındaki temalar, çizimler ve üreticiler aynı girdiden aynı sayfayı kurar. Ekran önizlemesi ve PDF aynı sahne verisinden çizilir (milimetre ölçülü).
 - Yapay zekâ isteğe bağlıdır. Her modülün ayrı istemi vardır (`src/lib/ai/okuloncesi.ts`), sonuç öneri olarak durur ve öğretmen kaydetmeden çalışmaya dönüşmez.
