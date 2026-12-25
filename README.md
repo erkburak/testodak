@@ -9,7 +9,7 @@
 | PDF/görsel analizi, soru başına kırpma, elle düzeltme | Çalışıyor, gerçek sınav PDF'leriyle sınandı |
 | Sınav Kağıdı Hazırla: birden çok PDF/JPG tarayıcıda anında açılır, öğretmen işaretler, boşluklar kırpılır, sorular sıralanır, kâğıt oluşur (AI ve sunucu işlemi gerektirmez) | Çalışıyor |
 | Soru düzenleme: silgi, yazı ekleme (7 yazı tipi, punto, kalın/italik, renk), geri alma; ilk hâl saklanır | Çalışıyor |
-| Sorulardan filigran silme (tek soru, dokunarak ya da toplu; ücretli paketler, `filigran_sil` sınırı, göç `0011`) | Çalışıyor, gerçek sınav PDF'leriyle ölçüldü |
+| Sorulardan filigran silme (tek soru, dokunarak ya da toplu; ücretli paketler, `filigran_sil` sınırı, göç `0011`; ilk kullanımda bir kez onaylanan uyarı, göç `0012`) | Çalışıyor, gerçek sınav PDF'leriyle ölçüldü |
 | Sınav Kağıdı Hazırla içinde "Soruları bul": soruları tarayıcıda bulur, cevap anahtarını eşleştirir; taranmış sayfalar tarayıcıda Türkçe OCR ile okunur | Çalışıyor |
 | Resmî yazılı başlığı (eğitim yılı, okul, sınıf, ders, dönem, sınav türü; AD-SOYAD, PUAN, NUMARA) ve düzenlenebilir diğer başlık biçimleri | Çalışıyor |
 | Soru boşluğu: toplu ya da soruya özel 15–50 mm, PDF’te yazıdan yazıya ölçülür (`tests/bosluk.test.ts`) | Çalışıyor |

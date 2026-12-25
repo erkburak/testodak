@@ -10,7 +10,7 @@ async function coz(f: unknown, boyut?: { w: number; h: number }) {
 }
 /** Filigran temizleme. Paket denetimi atlatılamasın diye işlem sunucuda yapılır; görsel saklanmaz. */
 export const POST = api(async (req, { user }) => {
-  if (!user.limits.filigran_sil) throw new AppError("Filigran silme ücretli paketlerde kullanılabilir.", 402);
+  if (!user.limits.filigran_sil) throw new AppError("Filigran silme ücretli paketlerde kullanılabilir.", 402); if (!user.filigranOnay) throw new AppError("Önce filigran uyarısını okuyup kabul edin.", 403);
   await limit(`filigran:${user.id}`, 600, 3600, "Bir saatte en fazla 600 filigran işlemi yapabilirsiniz."); let f: FormData; try { f = await req.formData(); } catch { throw new AppError("İstek okunamadı."); }
   const r = await coz(f.get("gorsel")), k = f.get("katman"), katman = k ? (await coz(k, r)).px : null, x = Number(f.get("x")), y = Number(f.get("y")), nokta = f.has("x") && x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null, s = filigranSil(r, { katman, nokta });
   if (s.oran < 0.0004) return { bulundu: false };
