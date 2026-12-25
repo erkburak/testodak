@@ -10,9 +10,10 @@
 | Sınav Kağıdı Hazırla: birden çok PDF/JPG tarayıcıda anında açılır, öğretmen işaretler, boşluklar kırpılır, sorular sıralanır, kâğıt oluşur (AI ve sunucu işlemi gerektirmez) | Çalışıyor |
 | Soru düzenleme: silgi, yazı ekleme (7 yazı tipi, punto, kalın/italik, renk), geri alma; ilk hâl saklanır | Çalışıyor |
 | Sorulardan filigran silme (tek soru, dokunarak ya da toplu; ücretli paketler, `filigran_sil` sınırı, göç `0011`; ilk kullanımda bir kez onaylanan uyarı, göç `0012`) | Çalışıyor, gerçek sınav PDF'leriyle ölçüldü |
+| Sınav taslağı (`exam_drafts`, göç `0013`): sorular, sayfadaki yerleri ve bütün seçimler hesapta, PDF öğretmenin tarayıcısında saklanır; başka cihazda PDF yeniden seçilir. Aynı çalışmadan yeniden hazırlanan kâğıt aynı sınavı günceller (online ya da optik formu varsa yeni sınav açılır) | Çalışıyor |
 | Sınav Kağıdı Hazırla içinde "Soruları bul": soruları tarayıcıda bulur, cevap anahtarını eşleştirir; taranmış sayfalar tarayıcıda Türkçe OCR ile okunur | Çalışıyor |
 | Resmî yazılı başlığı (eğitim yılı, okul, sınıf, ders, dönem, sınav türü; AD-SOYAD, PUAN, NUMARA) ve düzenlenebilir diğer başlık biçimleri | Çalışıyor |
-| Soru boşluğu: toplu ya da soruya özel 15–50 mm, PDF’te yazıdan yazıya ölçülür (`tests/bosluk.test.ts`) | Çalışıyor |
+| Soru boşluğu: toplu ya da soruya özel 15–50 mm ya da özel ölçü (1–200 mm), PDF’te yazıdan yazıya ölçülür (`tests/bosluk.test.ts`) | Çalışıyor |
 | Ders Notu Hazırla: PDF ve görselden istenen yerleri işaretleyerek kırpma (AI'sız, tarayıcıda), soru numarasını silme, çerçeve ve başlık ekleme, tek parçayı yazıya çevirme, bölüm düzenleyicisi, 6 şablon, renkli/ekonomik/siyah beyaz gerçek PDF | Çalışıyor |
 | Soru bankası, sınav editörü, PDF çıktısı, A/B/C/D kitapçıkları, ZIP | Çalışıyor |
 | Kayıt, giriş, aylık AI sorusu hakkı, yönetim paneli | Çalışıyor (yerel ortamda sınandı) |
@@ -59,7 +60,7 @@ Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunu
 - `src/lib/pdf`: sayfa çizimi (PDF.js), metin/OCR, sütun ve soru sınırı bulma, mürekkep analiziyle kırpma. OpenCV yerine aynı işi yapan bağımsız bir piksel analizi kullanılır.
 - `src/lib/ai`: sağlayıcılar, görev bazlı model, yedek model, maliyet kaydı, üretim ve ikinci kez çözdürerek doğrulama.
 - `src/lib/jobs.ts`: arka plan işleri, kira süresi, soru hakkı iadesi.
-- `src/lib/kirp`: Sınav Kağıdı Hazırla sayfasının tarayıcı tarafı; dosya açma, kırpma, filigran ve gölge ayıklama, yarım çalışmayı cihazda saklama.
+- `src/lib/kirp`: Sınav Kağıdı Hazırla sayfasının tarayıcı tarafı; dosya açma, kırpma, filigran ve gölge ayıklama, yarım çalışmayı cihazda saklama. `sira.ts` görünen sayfayı öne alır, `onizleme.ts` sayfaların küçük görsellerini boş zamanda hazırlar.
 - `src/lib/not`: ders notu; `parca` (işaretlenen alanı hazırlama, numara silme, yükleme), `kesim` (satır araları), `model` (belge yapısı), `pdf` (dizgi). Sayfanın tamamı okunmaz; OCR yalnızca öğretmen bir parçada "Yazıya çevir" deyince çalışır.
 - `src/lib/exam-pdf`: sınav ve cevap anahtarı PDF'i.
 - `supabase/migrations`: şema, RLS, soru hakkı işlevleri (`credit_*`: 1 birim = 1 AI sorusu). Uygulama, kullanıcı verisini `withUser` ile RLS altında okur.

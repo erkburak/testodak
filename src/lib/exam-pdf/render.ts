@@ -46,7 +46,7 @@ export async function renderExam(e: PdfExam): Promise<Buffer> {
     return out;
   }
   const rule = (h: number, w: number): Piece => ({ h, alt: 2, draw: (x, y) => { doc.moveTo(x, y + h - 2).lineTo(x + w, y + h - 2).lineWidth(0.4).strokeColor("#999").dash(1.5, { space: 2 }).stroke().undash(); } });
-  const cols = Math.min(s.sutun, W < 450 ? 2 : 3), G = cols > 1 ? 22 : 0, colW = (W - 2 * M - G * (cols - 1)) / cols, top0 = M + (s.ustBilgi || e.booklet ? 14 : 0), bottom = H - M - (s.sayfaNo || s.altBilgi ? 14 : 0), fullH = bottom - top0;
+  const cols = Math.min(s.sutun, W < 450 ? 2 : 3), G = cols > 1 ? 22 : 0, colW = (W - 2 * M - G * (cols - 1)) / cols, top0 = M + (s.ustBilgi || e.booklet ? 14 : 0), ad = e.mode === "sinav" && s.imza ? s.ogretmen.trim() : "", bottom = H - M - (s.sayfaNo || s.altBilgi || ad ? 14 : 0), fullH = bottom - top0;
   function question(it: PdfItem, n: number, maxH: number): Piece[] {
     const { q } = it, num = `${n}.`, orig = q.images.filter((i) => i.kind === "orijinal"), more = q.images.filter((i) => i.kind === "ek"), pts = s.puanGoster && it.points > 0 ? ` (${it.points.toLocaleString("tr-TR")} puan)` : "", d = Math.max(16, doc.font(fn(true)).fontSize(Z).widthOfString(num + " ") + 2), w = colW - d;
     const label = (h: number): Piece => ({ h: 0, ust: h + inline(`**${num}**`, 60)[0].ust!, draw: (x, y) => paint(inline(`**${num}**`, 60), x, y + h) });
@@ -98,8 +98,9 @@ export async function renderExam(e: PdfExam): Promise<Buffer> {
       } else y += lead;
       paint(p, X(), y); y += h; onceki = altBos(p);
     });
-    const son = [...(s.kapanis.trim() ? inline(s.kapanis.trim().replaceAll("$", "\\$"), colW, { align: "right" }) : []), ...(s.imza && s.ogretmen.trim() ? inline(s.ogretmen.trim().replaceAll("$", "\\$"), colW, { align: "right", bold: true }) : [])];
-    if (son.length) { const h = sum(son); if (y + 14 + h > bottom) next(); else y += 14; paint(son, X(), y); y += h; }
+    // Kapanış yazısı son sayfanın sağ altında, öğretmen adının üstünde durur; sorunun üstüne binecekse yeni sayfaya geçer.
+    const son = s.kapanis.trim() ? inline(s.kapanis.trim().replaceAll("$", "\\$"), colW, { align: "right" }) : [];
+    if (son.length) { const h = sum(son); if (col === cols - 1 && y + 8 > bottom - h) { newPage(); starts.push(top0); used.push(1); } paint(son, M + (cols - 1) * (colW + G), bottom - h); }
   } else {
     const W1 = W - 2 * M; paint(inline("Cevap Anahtarı", W1, { z: Z * 1.2, bold: true }), M, y); y += Z * 2.2;
     const short = e.items.every((i) => keyText(i).length <= 6), put = (p: Piece[], x = M) => { for (const k of p) { if (y + k.h > bottom) { newPage(); starts.push(top0); used.push(1); y = top0; } k.draw(x, y); y += k.h; } };
@@ -111,7 +112,7 @@ export async function renderExam(e: PdfExam): Promise<Buffer> {
   for (let i = 0; i < range.count; i++) {
     doc.switchToPage(i); const t = (v: string, x: number, yy: number, w: number, al: "left" | "center" | "right", z = 7.5) => { doc.font(fn(false, "NotoSans")).fontSize(z).fillColor("#444"); const tw = doc.widthOfString(v); doc.text(v, al === "left" ? x : al === "center" ? x + (w - tw) / 2 : x + w - tw, yy, { lineBreak: false }); };
     if (s.ustBilgi) t(s.ustBilgi, M, M - 4, W - 2 * M, "left"); if (e.booklet && i) t(`${e.booklet} KİTAPÇIĞI`, M, M - 4, W - 2 * M, "right");
-    if (s.altBilgi) t(s.altBilgi, M, H - M - 4, W - 2 * M, "left"); if (s.sayfaNo) t(`${i + 1} / ${range.count}`, M, H - M - 4, W - 2 * M, "center");
+    if (s.altBilgi) t(s.altBilgi, M, H - M - 4, W - 2 * M, "left"); if (ad && i === range.count - 1) { const en = (W - 2 * M) * 0.42; let z = Z; const tw = doc.font(fn(true, "NotoSans")).fontSize(z).widthOfString(ad); if (tw > en) z *= en / tw; doc.fontSize(z).fillColor("#000"); doc.text(ad, W - M - doc.widthOfString(ad), H - M + 2.5, { lineBreak: false, baseline: "alphabetic" }); } if (s.sayfaNo) t(`${i + 1} / ${range.count}`, M, H - M - 4, W - 2 * M, "center");
     if (e.mode === "sinav" && s.sutunCizgisi) for (let c = 1; c < cols; c++) if (i < range.count - 1 || used[i] > c) { const x = M + c * (colW + G) - G / 2; doc.moveTo(x, starts[i]).lineTo(x, bottom).lineWidth(0.5).strokeColor("#aaa").stroke(); }
   }
   doc.end(); return end;

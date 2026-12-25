@@ -6,4 +6,5 @@ async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
 }
 export const oku = <T,>(k: string) => run<T>("readonly", (s) => s.get(k));
 export const yaz = (k: string, v: unknown) => run("readwrite", (s) => s.put(v, k));
+export const anahtarlar = () => run<string[]>("readonly", (s) => s.getAllKeys());
 export const sil = (k: string) => run("readwrite", (s) => s.delete(k));

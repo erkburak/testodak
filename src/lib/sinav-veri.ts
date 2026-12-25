@@ -23,6 +23,17 @@ export async function createExamTx(tx: Tx, u: CurrentUser, v: NewExam) {
     const [t] = await tx`select t.exam_defaults, t.institution_name, t.logo_path from teacher_settings t`;
     const s = examSettings.parse({ bosluk: 15, ...(t?.exam_defaults ?? {}), ...acilisBasligi(t?.exam_defaults, t?.institution_name ?? "", u.name), ...v.settings });
     const [e] = await tx`insert into examinations (owner_id, title, grade, subject, duration_min, settings) values (${u.id}, ${v.title}, ${v.grade}, ${v.subject}, ${v.duration}, ${sql.json(s as never)}) returning id`;
-    if (v.ids.length) { const ok = new Set((await tx`select id from questions where id in ${tx(v.ids)}`).map((r) => r.id)), l = [...new Set(v.ids)].filter((i) => ok.has(i)), p = v.points ?? Math.floor(10000 / l.length) / 100; await tx`insert into question_bank (question_id, owner_id) select id, owner_id from questions where id in ${tx(l)} on conflict do nothing`; await tx`insert into examination_questions ${tx(l.map((q, i) => ({ exam_id: e.id, question_id: q, owner_id: u.id, position: i, points: p, group_key: v.groups?.get(q) ?? null })))}`; }
+    await sorulariYaz(tx, u.id, e.id, v);
     return e.id as string;
+}
+async function sorulariYaz(tx: Tx, uid: string, examId: string, v: Pick<NewExam, "ids" | "points" | "groups">) {
+    if (v.ids.length) { const ok = new Set((await tx`select id from questions where id in ${tx(v.ids)}`).map((r) => r.id)), l = [...new Set(v.ids)].filter((i) => ok.has(i)), p = v.points ?? Math.floor(10000 / l.length) / 100; await tx`insert into question_bank (question_id, owner_id) select id, owner_id from questions where id in ${tx(l)} on conflict do nothing`; await tx`insert into examination_questions ${tx(l.map((q, i) => ({ exam_id: examId, question_id: q, owner_id: uid, position: i, points: p, group_key: v.groups?.get(q) ?? null })))}`; }
+}
+/** Aynı kâğıt yeniden hazırlanınca sınavın üstüne yazılabilir mi? Online açılmış ya da optik formu olan sınavın soruları değişmemeli. */
+export async function yenilenebilir(tx: Tx, id: string) { const [r] = await tx`select not exists (select 1 from online_examinations o where o.exam_id = e.id) and not exists (select 1 from optical_forms f where f.exam_id = e.id) as ok from examinations e where e.id = ${id} for update`; return !!r?.ok; }
+/** Var olan sınavın sorularını ve ayarlarını yeniler; aylık sınav hakkından düşmez. Eski kitapçıklar geçersiz kaldığı için silinir. */
+export async function yenileExamTx(tx: Tx, u: CurrentUser, id: string, v: NewExam) {
+  const [e] = await tx`select settings, (select count(*)::int from examination_questions where exam_id = ${id}) as n from examinations where id = ${id}`; soruSiniri(u, new Set(v.ids).size, e.n);
+  const s = examSettings.parse({ ...e.settings, ...v.settings }); await tx`delete from examination_booklets where exam_id = ${id}`; await tx`delete from examination_questions where exam_id = ${id}`;
+  await tx`update examinations set title = ${v.title}, grade = ${v.grade}, subject = ${v.subject}, duration_min = ${v.duration}, settings = ${sql.json(s as never)} where id = ${id}`; await sorulariYaz(tx, u.id, id, v); return id;
 }

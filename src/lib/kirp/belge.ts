@@ -4,6 +4,8 @@ import { buildInk, CELL, dropIsolated, tightBox } from "../pdf/ink";
 import { numberBox, type NumBox } from "../pdf/numara";
 import { buildLines } from "../pdf/segment";
 import type { Box, InkGrid, Word } from "../pdf/types";
+import { onizlemeKapat } from "./onizleme";
+import { aceleyle, bosta } from "./sira";
 /** Kaydedilen görselin baskı çözünürlüğü; PDF çıktısı da bu değeri esas alır. */
 export const K = 220 / 72; const PAD = 4;
 export interface Belge { id: string; name: string; file: File; pages: { w: number; h: number }[]; pdf?: PDFDocumentProxy; bmp?: ImageBitmap }
@@ -22,8 +24,8 @@ export async function belgeAc(file: File, id: string = crypto.randomUUID()): Pro
   return { id, name: file.name, file, bmp, pages: [{ w: 595, h: (bmp.height * 595) / bmp.width }] };
 }
 /** Farklı boyuttaki sayfaların ölçüsünü sonradan tamamlar; ilk sayfa bunu beklemez. */
-export async function olculer(b: Belge) { if (!b.pdf) return b.pages; return Promise.all(b.pages.map(async (_, i) => { const v = (await b.pdf!.getPage(i + 1)).getViewport({ scale: 1 }); return { w: v.width, h: v.height }; })); }
-export function belgeKapat(b: Belge) { void b.pdf?.loadingTask.destroy(); b.bmp?.close(); }
+export async function olculer(b: Belge) { if (!b.pdf) return b.pages; const l: { w: number; h: number }[] = []; for (let i = 0; i < b.pages.length; i += 12) { await bosta(); l.push(...await Promise.all(b.pages.slice(i, i + 12).map(async (_, k) => { const v = (await b.pdf!.getPage(i + k + 1)).getViewport({ scale: 1 }); return { w: v.width, h: v.height }; }))); } return l; }
+export function belgeKapat(b: Belge) { onizlemeKapat(b); void b.pdf?.loadingTask.destroy(); b.bmp?.close(); }
 /** Sayfanın bir bölümünü (pt) verilen ölçekte çizer. */
 export function ciz(b: Belge, no: number, box: Box, scale: number, c: HTMLCanvasElement = document.createElement("canvas")): { canvas: HTMLCanvasElement; done: Promise<void>; cancel: () => void } {
   c.width = Math.max(1, Math.round(box.w * scale)); c.height = Math.max(1, Math.round(box.h * scale)); const g = c.getContext("2d", { willReadFrequently: false })!; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
@@ -42,7 +44,7 @@ export function sablonBul(b: Belge, no: number): Promise<Sablon | null> {
   return birKez(b, `yuz${no % 2}`, async () => {
     // Kapak ve son sayfa farklı olabilir; örnekler aradan alınır.
     const all = b.pages.map((_, i) => i + 1).filter((n) => n % 2 === no % 2 && n > 2 && n < b.pages.length), N = Math.min(6, all.length); let t: Sablon | null = null, any = new Uint8Array(), strong = new Uint8Array(), n = 0;
-    for (let i = 0; i < N; i++) { const p = await sayfaMurekkep(b, all[Math.floor(((i + 0.5) * all.length) / N)]), d = p.ink.data; if (!t) { t = { w: p.w, h: p.h, cols: p.ink.cols, rows: p.ink.rows, data: new Uint8Array(d.length) }; any = new Uint8Array(d.length); strong = new Uint8Array(d.length); } if (d.length !== any.length) continue; for (let k = 0; k < d.length; k++) if (d[k]) { any[k]++; if (d[k] === 2) strong[k]++; } n++; await new Promise((x) => setTimeout(x)); }
+    for (let i = 0; i < N; i++) { await bosta(); const p = await sayfaMurekkep(b, all[Math.floor(((i + 0.5) * all.length) / N)]), d = p.ink.data; if (!t) { t = { w: p.w, h: p.h, cols: p.ink.cols, rows: p.ink.rows, data: new Uint8Array(d.length) }; any = new Uint8Array(d.length); strong = new Uint8Array(d.length); } if (d.length !== any.length) continue; for (let k = 0; k < d.length; k++) if (d[k]) { any[k]++; if (d[k] === 2) strong[k]++; } n++; await new Promise((x) => setTimeout(x)); }
     if (!t || n < 4) return null; const lim = Math.ceil(n * 0.75); for (let k = 0; k < any.length; k++) t.data[k] = strong[k] >= lim ? 2 : any[k] >= lim ? 1 : 0; return t;
   });
 }
@@ -116,7 +118,7 @@ export async function kirp(b: Belge, no: number, sel: Box, kesin = false): Promi
   const scale = b.bmp ? Math.min(b.bmp.width / 595, 2 * K, 5000 / Math.max(sel.w, sel.h)) : K, r = ciz(b, no, sel, scale), [words] = await Promise.all([kelimeler(b, no).catch(() => []), r.done]);
   const { width: W, height: H } = r.canvas, px = r.canvas.getContext("2d")!.getImageData(0, 0, W, H).data, ink = b.bmp ? fotoMurekkep(px, W, H, sel.w, sel.h) : buildInk(px, W, H, sel.w, sel.h);
   if (b.pdf && !kesin) {
-    const page = b.pages[no - 1], [tpl, renk] = await Promise.race([Promise.all([sablonBul(b, no), solukRenkler(b, no)]), new Promise<[null, null]>((x) => setTimeout(() => x([null, null]), 6000))]), full = ink.data.slice();
+    const page = b.pages[no - 1], [tpl, renk] = await Promise.race([aceleyle(() => Promise.all([sablonBul(b, no), solukRenkler(b, no)])), new Promise<[null, null]>((x) => setTimeout(() => x([null, null]), 6000))]), full = ink.data.slice();
     if (tpl && Math.abs(tpl.w - page.w) + Math.abs(tpl.h - page.h) < 1) sablonSil(ink, sel, tpl);
     // Filigranın kenar pikselleri komşu tonlara düşer; onun rengine bitişik soluk hücreler de sayılmaz.
     if (renk) { const D = ink.data, C = ink.cols, hit = new Uint8Array(D.length); for (let i = 0; i < D.length; i++) if (D[i] >= 64 && renk.has(D[i] & 63)) hit[i] = 1; for (let i = 0; i < D.length; i++) if (hit[i] || (D[i] >= 64 && (hit[i - 1] || hit[i + 1] || hit[i - C] || hit[i + C]))) D[i] = 0; }

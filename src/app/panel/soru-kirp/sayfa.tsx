@@ -4,6 +4,8 @@ import { Plus, X } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent as PE, type RefObject } from "react";
 import { hareketAz } from "@/components/bosluk";
 import { ciz, type Belge } from "@/lib/kirp/belge";
+import { onizleme, onizlemeDinle, onizlemeKoy } from "@/lib/kirp/onizleme";
+import { sirala } from "@/lib/kirp/sira";
 import type { Box } from "@/lib/pdf/types";
 export interface Isaret { id: string; n: number; box: Box }
 export interface AdayKutu { id: string; n: number; box: Box; emin: boolean }
@@ -19,10 +21,16 @@ function Isaretli({ m, S, parca, onPick, onRemove }: { parca?: boolean; m: Isare
 }
 /** Yalnızca ekrana yaklaşan sayfa çizilir; uzaklaşınca belleği bırakılır. Uzun PDF'in anında açılmasını bu sağlar. */
 export const Sayfa = memo(function Sayfa({ parca, adaylar, onAday, belge, no, width, marks, touch, busy, root, onSelect, onPick, onRemove }: P) {
-  const { w, h } = belge.pages[no - 1], k = width / w, wrap = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), [near, setNear] = useState(false), [ready, setReady] = useState(false), [draft, setDraft] = useState<Box | null>(null), drag = useRef<{ x: number; y: number; cx: number; cy: number; id: number; raf: number } | null>(null), bas = useRef({ x: 0, y: 0 });
+  const { w, h } = belge.pages[no - 1], k = width / w, wrap = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), [near, setNear] = useState(false), [ready, setReady] = useState(false), [kucuk, setKucuk] = useState<string | undefined>(undefined), [draft, setDraft] = useState<Box | null>(null), drag = useRef<{ x: number; y: number; cx: number; cy: number; id: number; raf: number } | null>(null), bas = useRef({ x: 0, y: 0 });
   useEffect(() => { const o = new IntersectionObserver((e) => setNear(e[e.length - 1].isIntersecting), { root: root.current, rootMargin: "900px 0px" }); o.observe(wrap.current!); return () => o.disconnect(); }, [root]);
-  useEffect(() => { const c = cv.current!; if (!near) { c.width = c.height = 0; setReady(false); return; } const r = ciz(belge, no, { x: 0, y: 0, w, h }, k * Math.min(2, devicePixelRatio || 1)); let on = true;
-    r.done.then(() => { if (!on) return; c.width = r.canvas.width; c.height = r.canvas.height; c.getContext("2d")!.drawImage(r.canvas, 0, 0); r.canvas.width = 0; setReady(true); }, () => {}); return () => { on = false; r.cancel(); }; }, [near, belge, no, w, h, k]);
+  useEffect(() => { const f = () => setKucuk(onizleme(belge, no)); f(); return onizlemeDinle(belge, no, f); }, [belge, no]);
+  // Kısa bekleme: kaydırırken üstünden geçilen sayfalar hiç başlatılmaz.
+  useEffect(() => { const c = cv.current!; if (!near) { c.width = c.height = 0; setReady(false); return; } let on = true, r: ReturnType<typeof ciz> | null = null, birak = () => {};
+    const uzaklik = () => { const a = wrap.current?.getBoundingClientRect(), v = root.current?.getBoundingClientRect(); return a && v ? Math.max(0, a.top - v.bottom, v.top - a.bottom) * 10 + Math.abs(a.top + a.height / 2 - v.top - v.height / 2) : Infinity; };
+    const t = setTimeout(() => { birak = sirala(uzaklik, async () => { if (!on) return; r = ciz(belge, no, { x: 0, y: 0, w, h }, k * Math.min(2, devicePixelRatio || 1)); await r.done; if (!on) return; onizlemeKoy(belge, no, r.canvas); c.width = r.canvas.width; c.height = r.canvas.height; c.getContext("2d")!.drawImage(r.canvas, 0, 0); r.canvas.width = 0; setReady(true); }); }, 70);
+    return () => { on = false; clearTimeout(t); birak(); r?.cancel(); }; }, [near, belge, no, w, h, k, root]);
+  // Uzaklaşan sayfanın çözülmüş görselleri bellekten bırakılır.
+  useEffect(() => { if (!near || !belge.pdf) return; const pdf = belge.pdf; return () => { setTimeout(() => void pdf.getPage(no).then((p) => p.cleanup(), () => {}), 300); }; }, [near, belge, no]);
   const at = (cx: number, cy: number) => { const r = wrap.current!.getBoundingClientRect(); return { x: Math.max(0, Math.min(w, (cx - r.left) / k)), y: Math.max(0, Math.min(h, (cy - r.top) / k)) }; };
   const rect = () => { const d = drag.current!, p = at(d.cx, d.cy); return { x: Math.min(d.x, p.x), y: Math.min(d.y, p.y), w: Math.abs(p.x - d.x), h: Math.abs(p.y - d.y) }; };
   const stop = () => { const d = drag.current; if (d) cancelAnimationFrame(d.raf); drag.current = null; setDraft(null); };
@@ -35,8 +43,8 @@ export const Sayfa = memo(function Sayfa({ parca, adaylar, onAday, belge, no, wi
   const move = (e: PE) => { const d = drag.current; if (!d || d.id !== e.pointerId) return; d.cx = e.clientX; d.cy = e.clientY; setDraft(rect()); };
   const up = (e: PE) => { const d = drag.current; if (!d || d.id !== e.pointerId) return; d.cx = e.clientX; d.cy = e.clientY; const r = rect(); stop(); if (r.w > 12 && r.h > 8) onSelect(belge, no, r); };
   const S = (b: Box) => ({ left: b.x * k, top: b.y * k, width: b.w * k, height: b.h * k });
-  return <div ref={wrap} data-sayfa={`${belge.id}-${no}`} onClick={tap} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={stop} style={{ width, height: h * k, touchAction: touch ? "none" : "pan-x pan-y" }} className="relative mx-auto cursor-crosshair bg-white shadow-card select-none">
-    <canvas ref={cv} aria-label={`${belge.name}, ${no}. sayfa`} role="img" className="block size-full" />{!ready && <div aria-hidden className="absolute inset-0 animate-pulse bg-ink/[0.03]" />}
+  return <div ref={wrap} data-sayfa={`${belge.id}-${no}`} data-hazir={ready ? 1 : 0} onClick={tap} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={stop} style={{ width, height: h * k, touchAction: touch ? "none" : "pan-x pan-y" }} className="relative mx-auto cursor-crosshair bg-white shadow-card select-none">
+    <canvas ref={cv} aria-label={`${belge.name}, ${no}. sayfa`} role="img" className="relative block size-full" />{!ready && (kucuk ? <img data-onizleme src={kucuk} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full" /> : <div aria-hidden className="absolute inset-0 grid place-items-center bg-ink/[0.03] font-head text-5xl font-semibold text-ink/15 tabular-nums">{no}</div>)}
     {adaylar.map((a) => <div key={a.id} style={S(a.box)} className={clsx("absolute cursor-pointer rounded-sm border-2 border-dashed hover:bg-pine/10", a.emin ? "border-pine/60" : "border-sun")}><button type="button" onClick={() => onAday(a.id)} aria-label={`${a.n}. soruyu kâğıda ekle`} title={a.emin ? "Kâğıda ekle" : "Sınırından emin olunamadı, ekledikten sonra kontrol edin"} className={clsx("absolute -top-3.5 right-1 flex min-h-7 items-center gap-1 rounded-md px-2 text-[13px] font-semibold text-white", a.emin ? "bg-pine" : "bg-sun")}><Plus className="size-3.5" />Ekle</button></div>)}
     {marks.map((m) => <Isaretli key={kutuAdi(m.id, m.box)} m={m} S={S} parca={parca} onPick={onPick} onRemove={onRemove} />)}
     {(draft ?? busy) && <div style={S((draft ?? busy)!)} className={clsx("pointer-events-none absolute border-2 border-rose bg-rose/10", !draft && "animate-pulse")} />}

@@ -3,9 +3,10 @@ const t = (n: number) => z.string().max(n);
 /** Okulların alışılmış yazılı başlığı; metin elle değiştirilmediyse parçalarından kurulur. */
 const resmi = z.object({ yil: t(20).default(""), sinif: t(40).default(""), donem: z.number().int().min(0).max(2).default(1), no: z.number().int().min(0).max(20).default(1), tur: t(60).default("Çoktan Seçmeli Test"), boy: z.number().min(7).max(20).default(11), metin: t(1000).nullable().default(null), /* Öğretmenin Enter'la böldüğü yerler: parça sırası * 100 + sözcük sırası */ kir: z.array(z.number().int().min(0).max(999)).max(40).default([]) });
 export type Resmi = z.infer<typeof resmi>;
-/** Kâğıtta milimetre olarak seçilebilen soru boşlukları. */
+/** Kâğıtta milimetre olarak seçilebilen soru boşlukları; öğretmen bunların dışında özel ölçü de yazabilir. */
 export const BOSLUKLAR = [15, 20, 25, 30, 35, 40, 45, 50];
-export const boslukMm = z.number().int().refine((n) => BOSLUKLAR.includes(n), "Boşluk 15 ile 50 mm arasında, 5’in katı olmalı.");
+export const BOSLUK_ENCOK = 200;
+export const boslukMm = z.number().int("Boşluk tam sayı olmalı.").min(1, "Boşluk en az 1 mm olmalı.").max(BOSLUK_ENCOK, `Boşluk en fazla ${BOSLUK_ENCOK} mm olabilir.`);
 /** Kâğıdın başlığı. Tek biçim vardır: resmî yazılı başlığı. */
 export const baslikAyar = z.object({
   kurum: t(160).default(""), ogretmen: t(120).default(""), /* Üst sınırlar yalnızca kötüye kullanımı önler; taşan başlık sonraki sayfaya geçer. */ alanlar: z.array(z.object({ ad: t(80), en: z.number().min(0.5).max(6) })).max(200).nullable().default(null),
