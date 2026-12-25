@@ -13,7 +13,7 @@
 | Soru boşluğu: toplu ya da soruya özel 15–50 mm, PDF’te yazıdan yazıya ölçülür (`tests/bosluk.test.ts`) | Çalışıyor |
 | Ders Notu Hazırla: PDF ve görselden istenen yerleri işaretleyerek kırpma (AI'sız, tarayıcıda), soru numarasını silme, çerçeve ve başlık ekleme, tek parçayı yazıya çevirme, bölüm düzenleyicisi, 6 şablon, renkli/ekonomik/siyah beyaz gerçek PDF | Çalışıyor |
 | Soru bankası, sınav editörü, PDF çıktısı, A/B/C/D kitapçıkları, ZIP | Çalışıyor |
-| Kayıt, giriş, kayıtsız deneme, aylık AI sorusu hakkı, yönetim paneli | Çalışıyor (yerel ortamda sınandı) |
+| Kayıt, giriş, aylık AI sorusu hakkı, yönetim paneli | Çalışıyor (yerel ortamda sınandı) |
 | AI soru üretimi, görselden metin çıkarma | Kod hazır; **gerçek sağlayıcı anahtarıyla henüz sınanmadı** |
 | Google ile giriş | Kod hazır; Supabase'de sağlayıcı açılınca düğme görünür |
 | İşlem e-postaları (hoş geldin, ödeme…) | Yalnızca şablonlar hazır; gönderim bağlanmadı |
@@ -61,7 +61,7 @@ Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunu
 - `src/lib/exam-pdf`: sınav ve cevap anahtarı PDF'i.
 - `supabase/migrations`: şema, RLS, soru hakkı işlevleri (`credit_*`: 1 birim = 1 AI sorusu). Uygulama, kullanıcı verisini `withUser` ile RLS altında okur.
 - Arayüz bileşenleri shadcn/ui yaklaşımıyla elde yazılmıştır (`src/components/ui.tsx`).
-- Hukuki sayfalar taslaktır, yayından önce uzman incelemesi gerekir.
+- Yasal sayfalardaki unvan, adres, e-posta ve güncelleme tarihi `src/components/yasal.tsx` içindedir. Saklama süresi, çerez ya da hizmet sağlayıcı değişirse metinler de güncellenmelidir.
 - Kazanımlar boştur; Yönetim > Müfredat ekranından resmî kaynak adresiyle CSV olarak aktarılır.
 
 ## Online sınav nasıl çalışır?

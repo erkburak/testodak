@@ -15,6 +15,6 @@ export const PATCH = api(async (req, { user, token }) => {
 /** KVKK: hesabı ve bütün içeriğini kalıcı olarak siler. */
 export const DELETE = api(async (req, { user, token }) => {
   const b = await body(req, z.object({ onay: z.string() })); if (b.onay.trim().toLocaleLowerCase("tr") !== "hesabımı sil") throw new AppError('Onay için "hesabımı sil" yazın.');
-  const [p] = await sql`select 1 from payments where user_id = ${user.id} limit 1`; if (p) throw new AppError("Ödeme kayıtlarının yasal saklama süresi nedeniyle hesabınız otomatik silinemiyor. Lütfen destek ile iletişime geçin.", 409);
+  const [p] = await sql`select 1 from payments where user_id = ${user.id} limit 1`; if (p) throw new AppError("Ödeme kayıtlarının yasal saklama süresi nedeniyle hesabınız otomatik silinemiyor. testodakcom@gmail.com adresine yazın.", 409);
   const f = await sql`select name from storage.objects where bucket_id = 'dosyalar' and (storage.foldername(name))[1] = ${user.id}`; await removeFiles(token, f.map((r) => r.name)); await sql`delete from auth.users where id = ${user.id}`; await logEvent("guvenlik", "hesap silindi", {});
 });

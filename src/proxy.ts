@@ -11,4 +11,4 @@ export async function proxy(req: NextRequest) {
   if (user && /^\/(giris|kayit)$/.test(p)) return go("/panel");
   return res;
 }
-export const config = { matcher: ["/panel/:path*", "/anaokulu/:path*", "/yonetim/:path*", "/hos-geldin", "/giris", "/kayit", "/api/((?!cron|katil|misafir$).*)"] };
+export const config = { matcher: ["/panel/:path*", "/anaokulu/:path*", "/yonetim/:path*", "/hos-geldin", "/giris", "/kayit", "/api/((?!cron|katil).*)"] };

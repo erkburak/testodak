@@ -1,18 +1,15 @@
 "use client";
 import clsx from "clsx";
-import { AlignCenter, AlignLeft, AlignRight, AArrowDown, AArrowUp, ArrowDown, ArrowUp, Bold, GripVertical, Plus, Trash2, X } from "lucide-react";
+import { AArrowDown, AArrowUp, GripVertical, Plus, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { call, msg } from "@/lib/istemci";
-import { alanlar, baslikAyar, resmiMetin, resmiYaz, satirlar, satirMetni, yeniAlanlar, yeniBaslik, yeniResmi, type BaslikAyar, type ExamSettings, type Kunye, type Resmi, type Satir } from "@/lib/sinav";
+import { alanlar, baslikAyar, resmiMetin, resmiYaz, yeniResmi, type BaslikAyar, type Kunye, type Resmi } from "@/lib/sinav";
 import { Button, Field, IconButton, toast, Toggle } from "./ui";
-type S = BaslikAyar & Partial<ExamSettings>;
-const YER: Record<Satir["tur"], string> = { kurum: "Okul adı", ad: "Sınav adı", bilgi: "Sınıf, ders ve süre", ogretmen: "Öğretmen adı", serbest: "Metin yazın" };
-const HIZA = [["sol", "Sola yasla", <AlignLeft key="1" />], ["orta", "Ortala", <AlignCenter key="2" />], ["sag", "Sağa yasla", <AlignRight key="3" />]] as const;
+type S = BaslikAyar;
 const TURLER = ["Çoktan Seçmeli Test", "Yazılı", "Klasik Yazılı", "Deneme", "Tarama", "Uygulama"];
-const STIL = [["resmi", "Resmî yazılı başlığı"], ["cizgi", "Altı çizgili"], ["kutu", "Çerçeveli"], ["sade", "Sade"]] as const;
 type Alan = BaslikAyar["alanlar"] extends (infer A)[] | null ? A : never;
 const ONERI = ["SINIF", "TARİH", "SÜRE", "DERS", "ÖĞRETMEN", "VELİ İMZASI"];
 /** Kâğıttaki gibi ikişerli dizilen, sürüklenebilen öğrenci alanları. Enter yeni alan açar, boş alanda geri tuşu siler. */
@@ -41,26 +38,10 @@ function ResmiBaslik({ v, on, k }: { v: S; on: (p: Partial<BaslikAyar>) => void;
         <Alanlar f={f} on={(alanlar) => on({ alanlar })} /></div></div></div>;
 }
 /** Başlık, kâğıtta göründüğü yerde yazılarak düzenlenir. */
-export function HeaderEditor({ v, on, k, onTitle }: { v: S; on: (p: Partial<BaslikAyar>) => void; k: Kunye; onTitle: (t: string) => void }) {
-  const rows = satirlar({ baslik: v.baslik, punto: v.punto ?? 10 }), boxes = alanlar(v), [sel, setSel] = useState("ad"), [busy, setBusy] = useState(false), i = rows.findIndex((r) => r.id === sel), cur = rows[i];
-  const set = (l: Satir[]) => on({ baslik: l }), upd = (id: string, p: Partial<Satir>) => set(rows.map((r) => (r.id === id ? { ...r, ...p } : r))), move = (d: number) => { const l = [...rows]; [l[i], l[i + d]] = [l[i + d], l[i]]; set(l); };
-  // Otomatik bilgi satırına elle yazılınca satır serbest metne döner.
-  const write = (r: Satir, t: string) => (r.tur === "kurum" ? on({ kurum: t.slice(0, 160) }) : r.tur === "ad" ? onTitle(t) : r.tur === "ogretmen" ? on({ ogretmen: t.slice(0, 120) }) : upd(r.id, { tur: "serbest", metin: t }));
-  const add = (tur: Satir["tur"], ust?: Satir) => { if (rows.length >= 100) return; const id = crypto.randomUUID().slice(0, 8), n: Satir = { id, tur, metin: "", boy: ust?.boy ?? (tur === "ad" ? 14 : 10), kalin: ust?.kalin ?? tur === "ad", hiza: ust?.hiza ?? "orta" }, l = [...rows]; l.splice(i < 0 ? l.length : i + 1, 0, n); set(l); setSel(id); setTimeout(() => document.getElementById(`satir-${id}`)?.focus(), 30); };
-  const missing = (["kurum", "ad", "bilgi", "ogretmen"] as const).filter((t) => !rows.some((r) => r.tur === t)), setBox = (l: typeof boxes) => on({ alanlar: l });
-  const save = async () => { setBusy(true); try { await call("/api/hesap", "PATCH", { exam_defaults: baslikAyar.parse({ ...v, baslik: rows, alanlar: boxes, resmi: v.resmi && { ...v.resmi, sinif: "" } }) }); toast("Sonraki sınavlarınız bu başlıkla açılacak."); } catch (e) { toast(msg(e), "kotu"); } finally { setBusy(false); } };
-  const keep = (e: React.MouseEvent) => e.preventDefault(), noEnter = (e: React.KeyboardEvent) => { if (e.key === "Enter") e.preventDefault(); };
-  const resmi = v.baslikStil === "resmi", stil = (x: BaslikAyar["baslikStil"]) => on(x === "resmi" ? { baslikStil: x, resmi: v.resmi ?? yeniResmi(), alanlar: resmi ? v.alanlar : yeniAlanlar() } : resmi ? { baslikStil: x, alanlar: null, baslik: v.baslik ?? yeniBaslik() } : { baslikStil: x });
-  return <div className="space-y-4"><Field label="Başlık biçimi" className="sm:max-w-xs"><select className="alan" value={v.baslikStil} onChange={(e) => stil(e.target.value as "cizgi")}>{STIL.map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></Field>{resmi ? <ResmiBaslik v={v} on={on} k={k} /> : <div className="overflow-hidden rounded-xl border border-line2 bg-white">
-      <div role="toolbar" aria-label="Seçili satırın biçimi" onMouseDown={keep} className="flex flex-wrap items-center gap-0.5 border-b border-line bg-paper px-2 py-1">
-        <IconButton label="Yazıyı küçült" disabled={!cur || cur.boy <= 6} onClick={() => upd(sel, { boy: Math.max(6, cur.boy - 1) })}><AArrowDown /></IconButton><span className="w-7 text-center text-sm text-soft tabular-nums" aria-label="Yazı boyutu">{cur ? Math.round(cur.boy) : ""}</span><IconButton label="Yazıyı büyüt" disabled={!cur || cur.boy >= 30} onClick={() => upd(sel, { boy: Math.min(30, cur.boy + 1) })}><AArrowUp /></IconButton>
-        <IconButton label="Kalın" disabled={!cur} aria-pressed={!!cur?.kalin} className={cur?.kalin ? "!bg-mint !text-pine2" : ""} onClick={() => upd(sel, { kalin: !cur.kalin })}><Bold /></IconButton><span aria-hidden className="mx-1 h-5 w-px bg-line2" />
-        {HIZA.map(([h, l, ic]) => <IconButton key={h} label={l} disabled={!cur} aria-pressed={cur?.hiza === h} className={cur?.hiza === h ? "!bg-mint !text-pine2" : ""} onClick={() => upd(sel, { hiza: h })}>{ic}</IconButton>)}<span aria-hidden className="mx-1 h-5 w-px bg-line2" />
-        <IconButton label="Satırı yukarı taşı" disabled={i < 1} onClick={() => move(-1)}><ArrowUp /></IconButton><IconButton label="Satırı aşağı taşı" disabled={i < 0 || i === rows.length - 1} onClick={() => move(1)}><ArrowDown /></IconButton><IconButton label="Satırı sil" disabled={!cur} onClick={() => { set(rows.filter((r) => r.id !== sel)); setSel(rows[i + 1]?.id ?? rows[i - 1]?.id ?? ""); }}><Trash2 /></IconButton></div>
-      <div className="p-4 sm:px-8"><div className={clsx("py-1", v.baslikStil === "kutu" && "rounded-lg border border-ink px-2")}>{rows.map((r) => <input key={r.id} id={`satir-${r.id}`} aria-label={r.tur === "serbest" ? "Başlık satırı" : YER[r.tur]} placeholder={YER[r.tur]} maxLength={200} value={satirMetni(r, v, k)} onFocus={() => setSel(r.id)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add("serbest", r); } if (e.key === "Backspace" && r.tur === "serbest" && !r.metin) { e.preventDefault(); const o = rows[rows.indexOf(r) - 1] ?? rows[1]; set(rows.filter((x) => x.id !== r.id)); if (o) { setSel(o.id); document.getElementById(`satir-${o.id}`)?.focus(); } } }} onChange={(e) => write(r, e.target.value)} style={{ fontSize: Math.max(12, r.boy * 1.35), textAlign: r.hiza === "sol" ? "left" : r.hiza === "sag" ? "right" : "center", fontWeight: r.kalin ? 700 : 400 }} className={clsx("block w-full rounded border border-transparent bg-transparent px-1.5 py-0.5 leading-snug placeholder:font-normal placeholder:text-faint hover:border-line2 focus:outline-none", sel === r.id && "!border-pine bg-mint/40")} />)}{!rows.length && <p className="py-2 text-center text-sm text-faint">Başlıkta satır yok</p>}</div>
-        <div className="mt-3 flex flex-wrap">{boxes.map((b, n) => <div key={n} style={{ flexGrow: b.en, flexBasis: 70 + b.en * 18 }} className="-mt-px -ml-px flex min-w-0 items-center border border-ink/60"><input aria-label={`${n + 1}. kutunun adı`} placeholder="Kutu adı" maxLength={80} value={b.ad} onKeyDown={noEnter} onChange={(e) => setBox(boxes.map((x, m) => (m === n ? { ...x, ad: e.target.value } : x)))} className="min-h-9 w-full min-w-0 bg-transparent px-2 text-[13px] focus:bg-mint/40 focus:outline-none" /><button type="button" aria-label={`${b.ad || "Boş"} kutusunu sil`} onClick={() => setBox(boxes.filter((_, m) => m !== n))} className="grid size-8 shrink-0 place-items-center text-faint hover:text-rose"><X className="size-3.5" /></button></div>)}</div>
-        {v.baslikStil === "cizgi" && <hr className="mt-3 border-ink" />}</div>
-      <div className="flex flex-wrap gap-1 border-t border-line bg-paper px-2 py-1.5"><Button v="sade" s="s" onClick={() => add("serbest")}><Plus className="size-4" />Satır</Button><Button v="sade" s="s" onClick={() => boxes.length < 200 && setBox([...boxes, { ad: "", en: 1.2 }])}><Plus className="size-4" />Kutu</Button>{missing.map((t) => <Button key={t} v="sade" s="s" onClick={() => add(t)}><Plus className="size-4" />{YER[t]}</Button>)}</div></div>}
+export function HeaderEditor({ v, on, k }: { v: S; on: (p: Partial<BaslikAyar>) => void; k: Kunye }) {
+  const [busy, setBusy] = useState(false), noEnter = (e: React.KeyboardEvent) => { if (e.key === "Enter") e.preventDefault(); };
+  const save = async () => { setBusy(true); try { await call("/api/hesap", "PATCH", { exam_defaults: baslikAyar.parse({ ...v, alanlar: alanlar(v), resmi: { ...(v.resmi ?? yeniResmi()), sinif: "" } }) }); toast("Sonraki sınavlarınız bu başlıkla açılacak."); } catch (e) { toast(msg(e), "kotu"); } finally { setBusy(false); } };
+  return <div className="space-y-4"><ResmiBaslik v={v} on={on} k={k} />
     <div className="grid items-start gap-4 sm:grid-cols-2"><div><Field label="Sınavın sonuna yazı"><input className="alan" maxLength={300} value={v.kapanis} onKeyDown={noEnter} onChange={(e) => on({ kapanis: e.target.value })} placeholder="Örn. Başarılar dilerim." /></Field><Toggle checked={v.imza} onChange={(imza) => on({ imza })} label="Altına öğretmen adını yaz" /></div></div>
     <Button v="ikincil" s="s" busy={busy} onClick={save}>Sonraki sınavlarda da bu başlığı kullan</Button></div>;
 }

@@ -1,16 +1,22 @@
 "use client";
 import clsx from "clsx";
-import { Bell, Heart, LogOut, Menu, X } from "lucide-react";
+import { Bell, ChevronDown, Heart, LogOut, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { call, isOpen, JOB, type JobState } from "@/lib/istemci";
 import { ISTANBUL } from "@/lib/soru";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { Brand } from "./marka";
 import { IconButton, Overlays, Progress } from "./ui";
-export interface Nav { href: string; label: string; icon: ReactNode; soon?: boolean; sep?: boolean }
+export interface Nav { href: string; label: string; icon: ReactNode; soon?: boolean; sep?: boolean; /** Doluysa satır bir başlıktır, altındakileri açıp kapatır */ grup?: Nav[] }
 type Job = JobState & { type: string };
+/** Açılır menü başlığı; içindeki bir sayfadayken kendiliğinden açılır. */
+function MenuGrubu({ n, icinde, children }: { n: Nav; icinde: boolean; children: ReactNode }) {
+  const [acik, setAcik] = useState(icinde), id = useId(); useEffect(() => { if (icinde) setAcik(true); }, [icinde]);
+  return <div className={clsx(n.sep && "mt-4")}><button type="button" aria-expanded={acik} aria-controls={id} onClick={() => setAcik(!acik)} className={clsx("flex min-h-10 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[15px] transition-colors hover:bg-ink/5 hover:text-ink [&_svg]:size-[18px] [&_svg]:shrink-0", icinde ? "font-medium text-pine2" : "text-soft")}>{n.icon}<span className="flex-1">{n.label}</span><ChevronDown className={clsx("transition-transform duration-200", acik && "rotate-180")} /></button>
+    <div id={id} inert={!acik} className={clsx("grid transition-[grid-template-rows] duration-200", acik ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}><div className="min-h-0 overflow-hidden"><div className="mt-0.5 ml-[21px] space-y-0.5 border-l border-line pl-2">{children}</div></div></div></div>;
+}
 export function Shell({ nav, name, email, ai, admin, oo, alt, notes: ilk, children }: { /** Okul öncesi görünümü */ oo?: string; /** Telefonda altta duran kısa menü */ alt?: Nav[]; nav: Nav[]; name: string; email: string; ai?: { left: number; quota: number }; admin?: boolean; notes: { id: string; title: string; body: string; href: string | null; created_at: string; read: boolean }[]; children: ReactNode }) {
   // Yeni bildirimler sayfa yenilenmeden de görünür.
   const [notes, setNotes] = useState(ilk), path = usePathname(), r = useRouter(), [open, setOpen] = useState(false), [bell, setBell] = useState(false), [jobs, setJobs] = useState<Job[]>([]), unread = notes.filter((n) => !n.read).length, root = nav[0].href;
@@ -19,7 +25,8 @@ export function Shell({ nav, name, email, ai, admin, oo, alt, notes: ilk, childr
   useEffect(() => setNotes(ilk), [ilk]);
   useEffect(() => { const go = () => { if (document.visibilityState === "visible") call<typeof ilk>("/api/bildirimler").then(setNotes, () => {}); }, t = setInterval(go, 60000); document.addEventListener("visibilitychange", go); return () => { clearInterval(t); document.removeEventListener("visibilitychange", go); }; }, []);
   const out = async () => { await supabaseBrowser().auth.signOut(); r.push("/"); r.refresh(); };
-  const menu = <nav aria-label="Ana menü" className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">{nav.map((n) => { const a = n.href === root ? path === root : path.startsWith(n.href); return <Link key={n.href} href={n.href} aria-current={a ? "page" : undefined} className={clsx("flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-[15px] transition-colors [&_svg]:size-[18px] [&_svg]:shrink-0", n.sep && "mt-4", oo && "[&_svg]:!size-6", a ? "bg-mint font-medium text-pine2" : "text-soft hover:bg-ink/5 hover:text-ink")}>{n.icon}<span className="flex-1">{n.label}</span>{n.soon && <span className="text-xs text-faint">Yakında</span>}</Link>; })}</nav>;
+  const secili = (n: Nav) => (n.href === root ? path === root : path.startsWith(n.href)), satir = (n: Nav) => { const a = secili(n); return <Link key={n.href} href={n.href} aria-current={a ? "page" : undefined} className={clsx("flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-[15px] transition-colors [&_svg]:size-[18px] [&_svg]:shrink-0", n.sep && "mt-4", oo && "[&_svg]:!size-6", a ? "bg-mint font-medium text-pine2" : "text-soft hover:bg-ink/5 hover:text-ink")}>{n.icon}<span className="flex-1">{n.label}</span>{n.soon && <span className="text-xs text-faint">Yakında</span>}</Link>; };
+  const menu = <nav aria-label="Ana menü" className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">{nav.map((n) => (n.grup ? <MenuGrubu key={n.href} n={n} icinde={n.grup.some(secili)}>{n.grup.map(satir)}</MenuGrubu> : satir(n)))}</nav>;
   const foot = <div className="border-t border-line p-3">{ai && <Link href="/panel/abonelik" className="mb-2 flex items-center justify-between rounded-[10px] bg-paper px-3 py-2 text-sm hover:bg-mint"><span className="text-soft">Kalan AI sorusu</span><strong className="tabular-nums">{ai.left}</strong></Link>}<div className="flex items-center gap-1 px-1"><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{name || "Öğretmen"}</p><p className="truncate text-xs text-faint">{email}</p></div><IconButton label="Çıkış yap" onClick={out}><LogOut /></IconButton></div></div>;
   return <div className={clsx("flex min-h-dvh flex-col lg:pl-64", !admin && !oo && "defter", oo && `oo ${oo} max-lg:pb-16`)}><a href="#icerik" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:p-3">İçeriğe geç</a>
     <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-line bg-white lg:flex"><div className="px-5 pt-5 pb-3"><Brand href={root} />{admin && <p className="mt-1 text-sm text-soft">Yönetim</p>}</div>{menu}{foot}</aside>

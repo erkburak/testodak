@@ -6,7 +6,7 @@ import svgToPdf from "svg-to-pdfkit";
 import { rng, shuffle } from "../booklet";
 import { CHART_H, CHART_W, chartSvg } from "../chart";
 import { parseMarkup } from "../markup";
-import { alanlar, resmiMetin, satirlar, satirMetni, type ExamSettings } from "../sinav";
+import { alanlar, resmiMetin, type ExamSettings } from "../sinav";
 import { LABELS, type Question } from "../soru";
 import { dizgi, type Piece } from "./dizgi";
 export interface PdfItem { q: Question; points: number; optionOrder: string; answer: string }
@@ -68,32 +68,18 @@ export async function renderExam(e: PdfExam): Promise<Buffer> {
   const newPage = () => { doc.addPage(); if (s.filigran) { doc.save(); const z = Math.min(90, (Math.hypot(W, H) * 0.62) / Math.max(4, s.filigran.length) / 0.55); doc.rotate(-Math.atan2(H, W) * 57.2958, { origin: [W / 2, H / 2] }); doc.font(fn(true, "NotoSans")).fontSize(z).fillColor("#000").fillOpacity(0.06); doc.text(s.filigran, W / 2 - doc.widthOfString(s.filigran) / 2, H / 2 - z * 0.6, { lineBreak: false }); doc.restore(); doc.fillOpacity(1); } };
   const starts: number[] = [], used: number[] = [];
   function header(y: number): number {
-    const kutu = s.baslikStil === "kutu"; let y0 = y; const cerceve = (alt: number) => { doc.lineWidth(0.9).strokeColor("#000").roundedRect(M, y0, W - 2 * M, alt - y0, 5).stroke(); };
     // Uzun başlık sayfadan taşmaz, sonraki sayfada sürer.
-    const yer = (h: number, cizgi = false) => { if (y + h <= bottom || y <= top0) return; if (cizgi) cerceve(y + 3); starts.push(bottom); used.push(0); newPage(); y = y0 = top0; if (cizgi) y += 7; }, yaz = (p: Piece[], x: number) => { for (const k of p) { yer(k.h, kutu); k.draw(x, y); y += k.h; } };
-    const ic = kutu ? 8 : 0, L = M + ic + (e.logo ? 54 : 0), R = W - M - ic - (e.booklet ? 46 : 0), side = Math.max(L - M, W - M - R); if (kutu) y += 7; const ust = y;
-    if (e.logo) try { doc.image(e.logo, M + ic, y, { fit: [48, 44] }); } catch { /* okunamayan logo sınavı engellemez */ }
+    const yer = (h: number) => { if (y + h <= bottom || y <= top0) return; starts.push(bottom); used.push(0); newPage(); y = top0; };
+    const R = W - M - (e.booklet ? 46 : 0), side = Math.max(e.logo ? 54 : 0, W - M - R), ust = y;
+    if (e.logo) try { doc.image(e.logo, M, y, { fit: [48, 44] }); } catch { /* okunamayan logo sınavı engellemez */ }
     if (e.booklet) { doc.lineWidth(1).strokeColor("#000").roundedRect(R + 8, y, 38, 38, 4).stroke(); paint(inline(e.booklet, 38, { z: 20, bold: true, align: "center" }), R + 8, y + 1); paint(inline("KİTAPÇIK", 38, { z: 5.5, align: "center" }), R + 8, y + 28); }
-    const resmi = s.baslikStil === "resmi"; if (resmi) { const p = inline(resmiMetin(s, e).replaceAll("$", "\\$"), W - 2 * (M + side), { z: s.resmi?.boy ?? 11, bold: true, align: "center" }); yaz(p, M + side); }
-    else for (const k of satirlar(s)) {
-      const t = satirMetni(k, s, e).trim(); if (!t) continue; const orta = k.hiza === "orta", x = orta ? M + side : L;
-      const p = inline(t.replaceAll("$", "\\$"), orta ? W - 2 * (M + side) : R - L, { z: k.boy, bold: k.kalin, align: orta ? "center" : k.hiza === "sag" ? "right" : "left", color: k.tur === "bilgi" ? "#333" : "#000" }); yaz(p, x);
-    }
-    if (!starts.length) y = Math.max(y, ust + (e.booklet || e.logo ? 44 : 0)) ; y += 6; if (kutu) { cerceve(y); y += 6; }
-    if (resmi) {
-      // Kutusuz, ikişerli alanlar: ad-soyad solda, puan aynı satırın sağında, numara altında.
-      const f = alanlar(s).map((k) => k.ad.trim().replace(/:$/, "").replaceAll("$", "\\$")), z = Math.min(11, s.resmi?.boy ?? 11), w = W - 2 * M; while (f.length && !f.at(-1)) f.pop();
-      if (e.mode === "sinav" && f.length) { y += 4; for (let i = 0; i < f.length; i += 2) { const c = [0, 1].map((n) => (f[i + n] ? inline(f[i + n].includes(":") ? f[i + n] : f[i + n] + ":", n ? w * 0.3 : w * 0.68, { z, bold: true }) : [])), h = Math.max(z * 1.75, ...c.map((p) => sum(p) + z * 0.25)); yer(h); c.forEach((p, n) => paint(p, M + (n ? w * 0.7 : 0), y)); y += h; } y += 6; }
-    }
-    const f = resmi ? [] : alanlar(s).filter((k) => k.ad.trim()).map((k) => [k.ad.trim().replaceAll("$", "\\$"), k.en] as const);
-    if (e.mode === "sinav" && f.length) {
-      // Sığmayan kutular alt sıraya geçer; sığan sırada genişlikler oranlarına göre kalır.
-      const en = W - 2 * M, h = 22, az = (t: string) => Math.min(en, doc.font(fn(false)).fontSize(7.5).widthOfString(t + ":") + 12), sira: (typeof f)[] = [[]]; let dolu = 0;
-      for (const k of f) { const n = az(k[0]); if (dolu + n > en && sira.at(-1)!.length) { sira.push([]); dolu = 0; } sira.at(-1)!.push(k); dolu += n; }
-      for (const l of sira) { yer(h); const tot = l.reduce((n, i) => n + i[1], 0), oran = l.map((k) => (en * k[1]) / tot), kalan = en - l.reduce((n, k) => n + az(k[0]), 0), ws = oran.every((w, i) => w >= az(l[i][0])) ? oran : l.map((k) => az(k[0]) + (kalan * k[1]) / tot); let fx = M; l.forEach(([t], i) => { doc.lineWidth(0.7).strokeColor("#333").rect(fx, y, ws[i], h).stroke(); paint(inline(t.includes(":") ? t : t + ":", Math.max(20, ws[i] - 6), { z: 7.5, color: "#333" }).slice(0, 1), fx + 4, y + 6); fx += ws[i]; }); y += h; } y += 8;
-    }
+    for (const k of inline(resmiMetin(s, e).replaceAll("$", "\\$"), W - 2 * (M + side), { z: s.resmi?.boy ?? 11, bold: true, align: "center" })) { yer(k.h); k.draw(M + side, y); y += k.h; }
+    if (!starts.length) y = Math.max(y, ust + (e.booklet || e.logo ? 44 : 0)); y += 6;
+    // Kutusuz, ikişerli alanlar: ad-soyad solda, puan aynı satırın sağında, numara altında.
+    const f = alanlar(s).map((k) => k.ad.trim().replace(/:$/, "").replaceAll("$", "\\$")), z = Math.min(11, s.resmi?.boy ?? 11), w = W - 2 * M; while (f.length && !f.at(-1)) f.pop();
+    if (e.mode === "sinav" && f.length) { y += 4; for (let i = 0; i < f.length; i += 2) { const c = [0, 1].map((n) => (f[i + n] ? inline(f[i + n].includes(":") ? f[i + n] : f[i + n] + ":", n ? w * 0.3 : w * 0.68, { z, bold: true }) : [])), h = Math.max(z * 1.75, ...c.map((p) => sum(p) + z * 0.25)); yer(h); c.forEach((p, n) => paint(p, M + (n ? w * 0.7 : 0), y)); y += h; } y += 6; }
     if (e.mode === "sinav" && s.aciklama) { const p = inline(s.aciklama, W - 2 * M - 12, { z: Z * 0.9 }); yer(sum(p) + 8); doc.lineWidth(0.5).strokeColor("#999").roundedRect(M, y, W - 2 * M, sum(p) + 8, 4).stroke(); paint(p, M + 6, y + 4); y += sum(p) + 16; }
-    if (s.baslikStil !== "cizgi") return y + 4; doc.moveTo(M, y).lineTo(W - M, y).lineWidth(0.8).strokeColor("#000").stroke(); return y + 10;
+    return y + 4;
   }
   newPage(); let top = header(top0), y = top, col = 0; starts.push(top); used.push(1);
   const next = () => { if (++col >= cols) { col = 0; newPage(); top = top0; starts.push(top); used.push(1); } else used[used.length - 1] = col + 1; y = top; }, X = () => M + col * (colW + G);

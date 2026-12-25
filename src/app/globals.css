@@ -10,7 +10,7 @@
 /* İki vuruş, kısa dinlenme */
 @keyframes kalp { 0%, 42%, 100% { transform: scale(1); } 12% { transform: scale(1.26); } 22% { transform: scale(1.02); } 32% { transform: scale(1.18); } }
 @layer base {
-  html { color-scheme: light; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+  html { color-scheme: light; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; /* Üst menüden büyük olursa Next.js sayfayı en üstteyken bile yeniden kaydırır. */ scroll-padding-top: 4rem; }
   body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); line-height: 1.55; }
   h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
   button, select, summary, label[for] { cursor: pointer; } button:disabled { cursor: not-allowed; }
