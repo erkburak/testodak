@@ -24,6 +24,7 @@
 | Raporlar: sınıf, soru, konu, kazanım, öğrenci gelişimi; PDF, Excel, öğrenci belgeleri | Çalışıyor (yerel ortamda sınandı; dosya indirme ücretli paketlerde açık) |
 | Paketler: Ücretsiz (ayda 5 AI sorusu), Pro 99 TL (40), Kurumsal 149 TL (80) | Tanımlı; ödeme bağlanana kadar yönetim panelinden verilir |
 | Yönetimden öğretmenlere bildirim (herkese, pakete ya da tek kişiye), okunma sayısı ve geri çekme | Çalışıyor; yalnızca panel içi, e-posta gönderilmez |
+| Yönetimden head kodu ekleme (Google Ads, Tag Manager, Analytics); çerez izniyle, yalnızca tanıtım, kayıt ve hoş geldiniz sayfalarında | Çalışıyor |
 | Paket sınırları (soru, aylık sınav, optik kâğıt, katılımcı, eş zamanlı online sınav, gelişmiş ayarlar) | Çalışıyor; Yönetim > Planlar ekranından değişir, tanımı `src/lib/plan-sinir.ts` |
 | iyzico ile ödeme | P1, yapılmadı |
 | Kurum yönetimi, ortak soru bankası | P2, yalnızca veritabanı temeli var |

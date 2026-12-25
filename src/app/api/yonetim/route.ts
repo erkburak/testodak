@@ -4,6 +4,7 @@ import { AppError, api, body, logEvent } from "@/lib/api";
 import { listModels, type Kind } from "@/lib/ai/providers";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { json, sql } from "@/lib/db";
+import { headCoz } from "@/lib/head-kodu";
 import { cizimAd } from "@/lib/okuloncesi/sahne";
 import { slug } from "@/lib/okuloncesi/sunucu";
 import { TEMALAR } from "@/lib/okuloncesi/temalar";
@@ -17,6 +18,7 @@ const input = z.discriminatedUnion("islem", [
   z.object({ islem: z.literal("model.ekle"), kind, model: z.string().trim().min(1).max(120), name: z.string().trim().min(1).max(120), input: usd, output: usd }), z.object({ islem: z.literal("model.guncelle"), id, input: usd, output: usd, active: z.boolean() }), z.object({ islem: z.literal("model.sil"), id }), z.object({ islem: z.literal("gorev"), task, model: id.nullable(), fallback: id.nullable() }),
   z.object({ islem: z.literal("plan"), code: z.string(), name: z.string().trim().min(1).max(60), description: z.string().max(300), price: z.number().min(0).max(100000).nullable(), monthly: int, limits: limitSema, features: z.array(z.string().max(120)).max(12), active: z.boolean() }),
   z.object({ islem: z.literal("ayar.uyari"), value: z.object({ gunluk_maliyet_usd: z.number().min(0), kullanici_gunluk_istek: int }) }),
+  z.object({ islem: z.literal("head"), kod: z.string().trim().max(20000, "Kod çok uzun.") }),
   z.object({ islem: z.literal("kullanici.durum"), user: id, status: z.enum(["aktif", "askida"]) }), z.object({ islem: z.literal("abonelik"), user: id, plan: z.string(), months: z.number().int().min(1).max(36) }),
   z.object({ islem: z.literal("bildirim.gonder"), id, title: z.string().trim().min(1, "Başlık yazın.").max(120), body: z.string().trim().max(1000), href: z.string().trim().max(500).regex(/^(\/(?![/\\])|https:\/\/)\S*$/, "Bağlantı https:// ile başlamalı.").nullable(), hedef: z.string().trim().max(320).regex(/^(hepsi|tur:(genel|okul_oncesi)|paket:[a-z_]+|kisi:\S+@\S+)$/, "Geçerli bir e-posta adresi yazın.") }), z.object({ islem: z.literal("bildirim.sil"), id }),
   z.object({ islem: z.literal("kurum.ekle"), name: z.string().trim().min(2).max(160), city: z.string().trim().max(80) }), z.object({ islem: z.literal("kurum.aktif"), id, active: z.boolean() }),
@@ -41,6 +43,7 @@ export const POST = api(async (req, { user }) => {
     case "gorev": if (b.model && b.model === b.fallback) throw new AppError("Yedek model asıl modelden farklı olmalı."); await sql`update ai_task_models set model_id = ${b.model}, fallback_model_id = ${b.fallback} where task = ${b.task}`; return log(b);
     case "plan": if (b.code === "ucretsiz" && (b.price !== 0 || !b.active)) throw new AppError("Ücretsiz plan kapatılamaz ve ücretlendirilemez."); await sql`update plans set name = ${b.name}, description = ${b.description}, price_monthly = ${b.price}, monthly_credits = ${b.monthly}, limits = ${json(b.limits)}, features = ${b.features}, active = ${b.active} where code = ${b.code}`; revalidatePath("/"); return log(b);
     case "ayar.uyari": await sql`update system_settings set value = ${json(b.value)} where key = ${b.islem.slice(5)}`; return log(b.value);
+    case "head": { const h = headCoz(b.kod); if (h.hata) throw new AppError(h.hata); if (b.kod) await sql`insert into system_settings (key, value) values ('head', ${json({ kod: b.kod })}) on conflict (key) do update set value = excluded.value`; else await sql`delete from system_settings where key = 'head'`; revalidatePath("/", "layout"); await log({ kod: b.kod }); return { mesaj: b.kod ? "Kod kaydedildi, sitede etkin." : "Kod kaldırıldı." }; }
     case "kullanici.durum": if (b.user === user.id) throw new AppError("Kendi hesabınızı askıya alamazsınız."); await sql`update profiles set status = ${b.status} where id = ${b.user}`; return log(b);
     case "abonelik": await sql.begin(async (tx) => {
       const [p] = await tx`select code, monthly_credits, name from plans where code = ${b.plan}`; if (!p) throw new AppError("Plan bulunamadı.", 404); await tx`select 1 from credit_balances where user_id = ${b.user} for update`;

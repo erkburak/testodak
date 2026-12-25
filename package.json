@@ -20,6 +20,7 @@
     "test:rapor": "tsx --conditions=react-server scripts/yerel/rapor.ts",
     "test:sinir": "node scripts/yerel/sinir.mjs",
     "test:bildirim": "node scripts/yerel/bildirim.mjs",
+    "test:head": "node scripts/yerel/head.mjs",
     "test:okul-oncesi": "node scripts/yerel/okul-oncesi.mjs"
   },
   "dependencies": {
