@@ -41,7 +41,7 @@ Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunu
 
 ## Supabase ayarları
 
-- **Authentication > URL Configuration:** Site URL olarak site adresini, Redirect URLs olarak `https://ALAN/auth/onay**` girin (geliştirme için `http://localhost:3000/auth/onay**`).
+- **Authentication > URL Configuration:** Site URL olarak site adresini, Redirect URLs olarak `https://ALAN/auth/onay**` ve `https://ALAN/sifre-yenile` girin (geliştirme için `http://localhost:3000/auth/onay**` ve `http://localhost:3000/sifre-yenile`).
 - **Authentication > Email Templates:** `supabase/templates` altındaki `eposta-dogrulama` (Confirm signup), `sifre-sifirlama` (Reset password) ve `eposta-degistirme` (Change email) dosyalarını yapıştırın.
 - **SMTP:** Supabase'in yerleşik e-posta servisi çok sınırlıdır; yayından önce kendi SMTP sağlayıcınızı bağlayın.
 - **Google:** Google Cloud'da OAuth istemcisi oluşturun, yönlendirme adresi `https://PROJE.supabase.co/auth/v1/callback`; kimlik bilgilerini Authentication > Providers > Google'a girin.
