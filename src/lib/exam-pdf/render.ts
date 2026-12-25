@@ -82,24 +82,35 @@ export async function renderExam(e: PdfExam): Promise<Buffer> {
     return y + 4;
   }
   newPage(); let top = header(top0), y = top, col = 0; starts.push(top); used.push(1);
-  const next = () => { if (++col >= cols) { col = 0; newPage(); top = top0; starts.push(top); used.push(1); } else used[used.length - 1] = col + 1; y = top; }, X = () => M + col * (colW + G);
+  // Sayfadaki sorular, sayfa bitince basılır; son sayfada sütunlara eşit dağıtılabilsin diye bekletilir.
+  const sayfa: { p: Piece[]; h: number; ara: number; yer: number; col: number; y: number }[] = []; let bolundu = false;
+  const bas = () => { for (const k of sayfa) paint(k.p, M + k.col * (colW + G), k.y); sayfa.length = 0; bolundu = false; };
+  /** Son sayfanın sorularını, sırası bozulmadan en uzun sütun en kısa olacak biçimde böler; eşitlikte sol sütun dolu kalır. */
+  const dengele = (alt: number) => {
+    const n = sayfa.length, boy = (i: number, j: number) => { let t = sayfa[j - 1].yer; for (let k = i; k < j; k++) t += sayfa[k].h + (k > i ? sayfa[k].ara : 0); return t; };
+    const bol = (i: number, g: number, son: boolean): { m: number; kes: number[] } => { if (g === 1) { const t = boy(i, n); return { m: t > bottom - top ? Infinity : t + (son ? alt : 0), kes: [n] }; } let en = { m: Infinity, kes: [n] }; for (let j = n - g + 1; j > i; j--) { const a = boy(i, j); if (a > bottom - top) continue; const r = bol(j, g - 1, son), m = Math.max(a, r.m); if (m < en.m - 0.01) en = { m, kes: [j, ...r.kes] }; } return en; };
+    const g = Math.min(cols, n), r = bol(0, g, g === cols); if (r.m === Infinity) return; let i = 0;
+    r.kes.forEach((j, c) => { y = top; for (const b = i; i < j; i++) { const k = sayfa[i]; if (i > b) y += k.ara; k.col = c; k.y = y; y += k.h; } }); col = g - 1; used[used.length - 1] = g;
+  };
+  const next = () => { if (++col >= cols) { bas(); col = 0; newPage(); top = top0; starts.push(top); used.push(1); } else used[used.length - 1] = col + 1; y = top; }, X = () => M + col * (colW + G);
   if (e.mode === "sinav") {
     let sharedPath = "", onceki = 0, oncekiId = ""; const mm = (id: string) => (s.bosluk ? (s.bosluklar[id] ?? s.bosluk) * PT : 0);
     e.items.forEach((it, i) => {
       const sh = it.q.images.find((k) => k.kind === "ortak"), first = sh && sh.path !== sharedPath; sharedPath = sh?.path ?? "";
       const build = (max: number) => [...(first ? [image(sh.path, sh.width, sh.height, colW, max * 0.55), gap(8)] : []), ...question(it, i + 1, first ? max * 0.42 : max)];
-      let p = build(fullH), h = sum(p); const lead = y <= top ? 0 : s.bosluk ? Math.max(3, mm(oncekiId) - onceki - ustBos(p)) : s.aralik;
+      let p = build(fullH), h = sum(p); const ara = s.bosluk ? Math.max(3, mm(oncekiId) - onceki - ustBos(p)) : s.aralik, lead = y <= top ? 0 : ara;
       // Yazarak yanıtlanan sorunun boşluğu öğrencinin çözüm yeridir; sütun sonunda da kısalmaz.
       const yer = s.bosluk && (it.q.type === "acik_uclu" || it.q.type === "kisa_cevap") ? mm(it.q.id) - altBos(p) : 0; oncekiId = it.q.id;
       if (y + lead + h + yer > bottom) {
         if (y > top) next(); if (h > bottom - top && top !== top0 && h <= fullH) { while (top !== top0) next(); }
         if (h > bottom - top) { p = build(bottom - top); h = sum(p); }
-        if (h > bottom - top) { for (const k of p) { if (y + k.h > bottom && y > top) next(); k.draw(X(), y); y += k.h; } onceki = altBos(p); return; } // Tek sütuna sığmayan soru: yalnızca bu durumda bölünür.
+        if (h > bottom - top) { for (const k of p) { if (y + k.h > bottom && y > top) next(); k.draw(X(), y); y += k.h; } onceki = altBos(p); bolundu = true; return; } // Tek sütuna sığmayan soru: yalnızca bu durumda bölünür.
       } else y += lead;
-      paint(p, X(), y); y += h; onceki = altBos(p);
+      sayfa.push({ p, h, ara, yer, col, y }); y += h; onceki = altBos(p);
     });
     // Kapanış yazısı son sayfanın sağ altında, öğretmen adının üstünde durur; sorunun üstüne binecekse yeni sayfaya geçer.
     const son = s.kapanis.trim() ? inline(s.kapanis.trim().replaceAll("$", "\\$"), colW, { align: "right" }) : [];
+    if (cols > 1 && !bolundu && sayfa.length > 1) dengele(son.length ? sum(son) + 8 : 0); bas();
     if (son.length) { const h = sum(son); if (col === cols - 1 && y + 8 > bottom - h) { newPage(); starts.push(top0); used.push(1); } paint(son, M + (cols - 1) * (colW + G), bottom - h); }
   } else {
     const W1 = W - 2 * M; paint(inline("Cevap Anahtarı", W1, { z: Z * 1.2, bold: true }), M, y); y += Z * 2.2;
