@@ -46,7 +46,6 @@ export type Tasarim = z.infer<typeof tasarimSema>;
 export const docSema = z.object({ tasarim: tasarimSema, bloklar: z.array(blokSema).max(1500, "Bir ders notunda en fazla 1500 bölüm olabilir.") });
 export type NotDoc = z.infer<typeof docSema>;
 export const notSema = z.object({ title: z.string().trim().min(1, "Ders notunun başlığını yazın.").max(200), subject: z.string().trim().max(120).nullable(), grade: z.number().int().min(1).max(12).nullable(), topic: z.string().trim().max(200).nullable(), doc: docSema });
-export type NotGirdi = z.infer<typeof notSema>;
 export const yeniId = () => crypto.randomUUID().slice(0, 8);
 export function yeniBlok(t: BlokTur, tur: KutuTur = "bilgi"): Blok {
   const id = yeniId();

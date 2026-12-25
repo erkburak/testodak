@@ -22,5 +22,6 @@ export const taslakDoc = z.object({
     aday: z.string().max(200).optional(), grup: z.string().max(160).nullish(), ortak: z.boolean().optional(), kontrol: z.boolean().optional(), bosluk: boslukMm.nullish(), kat: kat.optional(),
   })).min(1, "Taslak için en az bir soru işaretleyin.").max(200, "Bir sınavda en fazla 200 soru olabilir."),
 });
+export const GORSEL_YOK = "Bazı soru görselleri bulunamadı.";
 export type TaslakDoc = z.infer<typeof taslakDoc>;
 export const taslakYollari = (d: TaslakDoc) => [...new Set(d.sorular.flatMap((q) => [q.path, ...(q.kat ? [q.kat.ham, q.kat.taban] : [])]))];

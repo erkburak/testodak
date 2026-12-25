@@ -65,13 +65,11 @@ async function soru({ job, token, step, resume }: Env): Promise<Done> {
   }
   const p = genParams.parse(job.payload.params); let parts: Part[] = [];
   if (job.payload.path) { await step(5, "Kaynak okunuyor"); const d = await getFile(token, job.payload.path as string); parts = await sourceParts(await analyze(d, checkFile(d), { maxPages: Number(job.payload.maxPages) || 10, resume, onPage: (i, n, s) => step(5 + (i / n) * 8, seen(i, n, s)) })); }
-  const ids = (job.payload.questionIds as string[] | undefined) ?? [];
-  const avoid = await withUser(uid, async (tx) => { const src = await loadQuestions(tx, ids); if (src.length) parts.push({ text: `<kaynak>\nÖrnek sorular (aynı becerileri ölçen yeni sorular yaz):\n${src.map((q) => `- ${q.body}\n${q.options.map((o) => `${o.label}) ${o.body}`).join(" ")}`).join("\n")}\n</kaynak>` });
-    return [...src.map((q) => q.body), ...(await tx`select body from questions where subject = ${p.subject} and grade = ${p.grade} order by created_at desc limit 40`).map((r) => r.body as string)]; });
+  const avoid = (await withUser(uid, (tx) => tx`select body from questions where subject = ${p.subject} and grade = ${p.grade} order by created_at desc limit 40`)).map((r) => r.body as string);
   await step(15, "Sorular yazılıyor");
   const qs = await generate(p, parts, avoid, who, (n) => step(15 + (n / p.count) * 80, `${n}/${p.count} soru hazır`));
   if (!qs.length) throw new AppError("Uygun soru üretilemedi. Konuyu biraz daha açık yazıp yeniden deneyin.");
-  const out = await withUser(uid, async (tx) => { const r: string[] = []; for (const q of qs) r.push(await insertQuestion(tx, uid, fromGen(q), { source: "ai", verified: q.verified, bank: false })); return r; });
+  const out = await withUser(uid, async (tx) => { const r: string[] = []; for (const q of qs) r.push(await insertQuestion(tx, uid, fromGen(q), { source: "ai", verified: q.verified })); return r; });
   const miss = p.count - qs.length;
   return { result: { ids: out, requested: p.count }, refund: miss, message: miss ? `${qs.length} soru hazır; ${miss} soru ölçütleri karşılamadığı için elendi ve hakkınıza geri eklendi` : `${qs.length} soru hazır` };
 }

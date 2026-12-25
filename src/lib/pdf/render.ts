@@ -3,7 +3,7 @@ import path from "node:path";
 import { buildInk, CELL, erase, estimateSkew, removeRules, scanGutter } from "./ink";
 import { ocrWords } from "./ocr";
 import { AppError } from "../errors";
-import type { Box, InkGrid, PageData, Region, Word } from "./types";
+import type { Box, PageData, Region, Word } from "./types";
 
 export const DPI = 220;
 const SCALE = DPI / 72;

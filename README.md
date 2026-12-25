@@ -1,6 +1,6 @@
 # Testodak
 
-Öğretmenler için PDF'ten soru ayırma, soru bankası ve sınav hazırlama platformu. Next.js 16, TypeScript, Tailwind 4, Supabase.
+Öğretmenler için PDF'ten soru seçerek sınav kâğıdı ve ders notu hazırlama platformu. Next.js 16, TypeScript, Tailwind 4, Supabase.
 
 ## Durum
 
@@ -15,7 +15,7 @@
 | Resmî yazılı başlığı (eğitim yılı, okul, sınıf, ders, dönem, sınav türü; AD-SOYAD, PUAN, NUMARA) ve düzenlenebilir diğer başlık biçimleri | Çalışıyor |
 | Soru boşluğu: toplu ya da soruya özel 15–50 mm ya da özel ölçü (1–200 mm), PDF’te yazıdan yazıya ölçülür (`tests/bosluk.test.ts`) | Çalışıyor |
 | Ders Notu Hazırla: PDF ve görselden istenen yerleri işaretleyerek kırpma (AI'sız, tarayıcıda), soru numarasını silme, çerçeve ve başlık ekleme, tek parçayı yazıya çevirme, bölüm düzenleyicisi, 6 şablon, renkli/ekonomik/siyah beyaz gerçek PDF | Çalışıyor |
-| Soru bankası, sınav editörü, PDF çıktısı, A/B/C/D kitapçıkları, ZIP | Çalışıyor |
+| Taslaklar, sınav editörü, PDF çıktısı, A/B/C/D kitapçıkları, ZIP | Çalışıyor |
 | Kayıt, giriş, aylık AI sorusu hakkı, yönetim paneli | Çalışıyor (yerel ortamda sınandı) |
 | AI soru üretimi, görselden metin çıkarma | Kod hazır; **gerçek sağlayıcı anahtarıyla henüz sınanmadı** |
 | Google ile giriş | Kod hazır; Supabase'de sağlayıcı açılınca düğme görünür |
@@ -28,7 +28,7 @@
 | Yönetimden site kodu ekleme (Tawk.to, Google, Meta, Clarity, Hotjar, Yandex); nerede çalışacağı ve çerez izni kod başına seçilir, yönetim panelinde hiçbiri çalışmaz | Çalışıyor; tarayıcıda Tawk.to ve Google ile denendi |
 | Paket sınırları (soru, aylık sınav, optik kâğıt, katılımcı, eş zamanlı online sınav, gelişmiş ayarlar) | Çalışıyor; Yönetim > Planlar ekranından değişir, tanımı `src/lib/plan-sinir.ts` |
 | iyzico ile ödeme | P1, yapılmadı |
-| Kurum yönetimi, ortak soru bankası | P2, yalnızca veritabanı temeli var |
+| Kurum yönetimi | P2, yalnızca veritabanı temeli var |
 
 Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunur. Bozulmuş bir tarama benzetiminde 10 sorunun 7'si bulundu. Eksikler elle çizilebilir.
 

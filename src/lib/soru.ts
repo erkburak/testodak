@@ -1,7 +1,6 @@
 import { z } from "zod";
 export const TYPES = { coktan_secmeli: "Çoktan seçmeli", dogru_yanlis: "Doğru / Yanlış", bosluk_doldurma: "Boşluk doldurma", eslestirme: "Eşleştirme", kisa_cevap: "Kısa cevap", acik_uclu: "Açık uçlu" } as const;
 export const DIFFS = { kolay: "Kolay", orta: "Orta", zor: "Zor" } as const;
-export const SOURCES = { elle: "Elle yazıldı", pdf: "PDF'ten alındı", ai: "AI ile üretildi" } as const;
 export type QType = keyof typeof TYPES;
 export const LABELS = ["A", "B", "C", "D", "E"] as const;
 export const GRADES = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -24,7 +23,7 @@ export const questionInput = z.object({
   images: z.array(z.object({ path: z.string().max(300), width: z.number().int().positive(), height: z.number().int().positive(), kind: z.enum(["orijinal", "ek", "ortak"]) })).max(8).default([]),
 });
 export type QuestionInput = z.infer<typeof questionInput>;
-export interface Question extends QuestionInput { id: string; source: keyof typeof SOURCES; source_label: string | null; verified: "yok" | "uyumlu" | "supheli"; in_bank: boolean; created_at: string }
+export interface Question extends QuestionInput { id: string; verified: "yok" | "uyumlu" | "supheli"; created_at: string }
 
 /** Kaydetmeden önce öğretmene gösterilecek eksikler. */
 export function questionIssues(q: Pick<QuestionInput, "type" | "body" | "options" | "answer" | "extra" | "use_image">): string[] {

@@ -8,7 +8,7 @@ import { GradeSubject } from "@/components/mufredat";
 import { Button, Dialog, Field, Note, Progress, toast, Toggle } from "@/components/ui";
 import { call, msg, upload } from "@/lib/istemci";
 import type { Resmi } from "@/lib/sinav";
-import type { KagitAyar } from "@/lib/taslak";
+import { GORSEL_YOK, type KagitAyar } from "@/lib/taslak";
 import type { Soru } from "./masa";
 export interface PaperProps { kitapcik: boolean; optik: boolean; qs: Soru[]; klasik: boolean; sik: number; bosluk: number; ayar: KagitAyar; onAyar: (p: Partial<KagitAyar>) => void; /** Bu çalışmadan daha önce hazırlanan sınav */ sinav: string | null; onSinav: (id: string) => void; onClose: () => void; onSaved: (m: Map<string, string>) => void; onTaslak: () => Promise<void> }
 interface Sonuc { id: string; optik?: string; grup: number; uyari: string[] }
@@ -19,16 +19,16 @@ export const gorselYukle = (b: Blob) => upload(new File([b], "soru", { type: b.t
 export function Paper({ qs, klasik, sik, bosluk, ayar: v, onAyar: set, sinav, onSinav, onClose, onSaved, onTaslak, ...d }: PaperProps) {
   const [step, setStep] = useState<{ p: number; t: string } | null>(null), [done, setDone] = useState<Sonuc | null>(null), [tb, setTb] = useState(false), kayit = useRef<Promise<unknown>>(Promise.resolve()), bas = v.bas, miss = klasik ? [] : qs.flatMap((q, i) => (q.answer ? [] : [i + 1]));
   const ad = v.title.trim() || otoAd(v, bas.resmi), k = { title: ad, grade: v.grade, subject: v.subject, duration: v.duration }, onBas = (p: Partial<KagitAyar["bas"]>) => set({ bas: { ...bas, ...p } }), grup = d.kitapcik && qs.length > 1 ? v.grup : 1;
-  const go = async () => { const paths = new Map(qs.filter((q) => q.path).map((q) => [q.id, q.path!])); let n = paths.size; setStep({ p: 3, t: "Sorular yükleniyor" });
+  const go = async (bastan = false): Promise<void> => { const paths = new Map(bastan ? [] : qs.filter((q) => q.path).map((q) => [q.id, q.path!])); let n = paths.size; setStep({ p: 3, t: "Sorular yükleniyor" });
     try {
-      try { await altili(qs.filter((q) => !q.path), async (q) => { paths.set(q.id, await gorselYukle(q.blob)); setStep({ p: 5 + (++n / qs.length) * 70, t: `${n}/${qs.length} soru yüklendi` }); }); } finally { onSaved(paths); }
+      try { await altili(qs.filter((q) => !paths.has(q.id)), async (q) => { paths.set(q.id, await gorselYukle(q.blob)); setStep({ p: 5 + (++n / qs.length) * 70, t: `${n}/${qs.length} soru yüklendi` }); }); } finally { onSaved(paths); }
       setStep({ p: 82, t: "Kâğıt hazırlanıyor" });
       const { id } = await call<{ id: string }>("/api/kirp", "POST", { title: ad, grade: v.grade, subject: v.subject, duration: v.duration, klasik, sik, baslik: bas, sutun: v.sutun, bosluk, sinav, sorular: qs.map((q) => ({ path: paths.get(q.id), w: q.w, h: q.h, num: q.num, body: q.body, label: q.label, answer: klasik ? null : q.answer, grup: q.grup ?? null, bosluk: q.bosluk ?? null })) }); onSinav(id);
       const s: Sonuc = { id, grup: 1, uyari: [] };
       if (grup > 1) try { await call(`/api/sinavlar/${id}/kitapciklar`, "POST", { adet: grup }); s.grup = grup; } catch (e) { s.uyari.push(`Gruplar oluşturulamadı: ${msg(e)}`); }
       if (v.form && d.optik && !klasik) try { s.optik = (await call<{ id: string }>("/api/optik", "POST", { tur: "sinav", exam_id: id, digits: 4, penalty: 0 })).id; } catch (e) { s.uyari.push(`Optik form oluşturulamadı: ${msg(e)}`); }
       setDone(s);
-    } catch (e) { toast(msg(e), "kotu"); } finally { setStep(null); } };
+    } catch (e) { if (!bastan && msg(e) === GORSEL_YOK) return go(true); toast(msg(e), "kotu"); } finally { setStep(null); } };
   const taslak = async () => { setTb(true); try { await kayit.current; await onTaslak(); } finally { setTb(false); } };
   if (done) { const base = `/api/sinavlar/${done.id}/pdf`, A = `${btn("ikincil")} whitespace-nowrap max-sm:flex-1`, adYaz = (ogretmen: string) => { onBas({ ogretmen, imza: !!ogretmen }); kayit.current = call(`/api/sinavlar/${done.id}`, "PATCH", { ogretmen }).catch((e) => toast(msg(e), "kotu")); };
     // Ad kutusundan çıkıp hemen indirene de yeni ad basılsın diye önce kayıt beklenir.

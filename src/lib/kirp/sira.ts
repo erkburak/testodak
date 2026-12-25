@@ -13,7 +13,10 @@ function ilerle() {
 }
 /** Görünen sayfanın çizimini sıraya koyar; dönen işlev, başlamamış işi sıradan çıkarır. */
 export function sirala(uzaklik: () => number, calis: () => Promise<unknown>): () => void { const x = { uzaklik, calis }; bekleyen.add(x); ilerle(); return () => { bekleyen.delete(x); }; }
-/** Kırpma gibi öğretmenin beklediği iş sürerken arka plan hazırlığı da beklemeden tamamlanır. */
+/** Öğretmenin beklediği iş (kırpma) sürerken arka plan hazırlığı durur, işlemci ona kalır. */
 export async function aceleyle<T>(fn: () => Promise<T>): Promise<T> { acil++; try { return await fn(); } finally { acil--; } }
-/** Öğretmen kaydırmıyor ve bekleyen sayfa yokken döner. onemsiz: kırpma sürerken de bekler. */
-export async function bosta(onemsiz = false) { while (onemsiz && acil || !acil && (suren || bekleyen.size || performance.now() - sonKaydirma < 600)) await new Promise((r) => setTimeout(r, 80)); }
+const bekle = () => new Promise((r) => setTimeout(r, 80));
+/** Öğretmen kaydırmıyor, kırpmıyor ve bekleyen sayfa yokken döner. */
+export async function bosta() { while (acil || suren || bekleyen.size || performance.now() - sonKaydirma < 600) await bekle(); }
+/** Kaydırma durunca döner. */
+export async function durunca() { while (performance.now() - sonKaydirma < 250) await bekle(); }

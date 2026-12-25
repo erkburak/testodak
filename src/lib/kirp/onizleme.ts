@@ -10,7 +10,7 @@ async function koy(d: Depo, i: number, c: HTMLCanvasElement) { const x = await n
 /** Bakılan sayfadan başlayıp iki yana doğru, yalnızca boş zamanda ilerler. */
 async function hazirla(b: Belge, d: Depo) {
   if (!b.pdf || b.pages.length < 4) return; const n = Math.min(b.pages.length, ENCOK), dendi = new Set<number>(); await new Promise((r) => setTimeout(r, 600));
-  while (!d.kapali && dendi.size < n) { await bosta(true); if (d.kapali) return; let i = -1; for (let u = 0; u < b.pages.length && i < 0; u++) for (const k of [d.yer + u, d.yer - u]) if (k >= 0 && k < n && !dendi.has(k)) { i = k; break; } if (i < 0) return;
+  while (!d.kapali && dendi.size < n) { await bosta(); if (d.kapali) return; let i = -1; for (let u = 0; u < b.pages.length && i < 0; u++) for (const k of [d.yer + u, d.yer - u]) if (k >= 0 && k < n && !dendi.has(k)) { i = k; break; } if (i < 0) return;
     dendi.add(i); if (d.url[i]) continue; const { w, h } = b.pages[i]; try { const r = ciz(b, i + 1, { x: 0, y: 0, w, h }, EN / w); await r.done; await koy(d, i, r.canvas); (await b.pdf.getPage(i + 1)).cleanup(); } catch { if (d.kapali) return; } await new Promise((r) => setTimeout(r)); }
 }
 export const onizleme = (b: Belge, no: number) => depo(b).url[no - 1];

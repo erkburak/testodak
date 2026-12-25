@@ -13,7 +13,7 @@ export interface Paket { t: "paket"; tema: string; palet: PaletKod; bilgi: strin
 export type Doc = Belge | Hafta | Sahne | Paket;
 export const GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma"];
 export const alanAd = (a: HaftaEtkinlik["alan"]) => (a === "diger" ? "Etkinlik" : ALAN_AD[a]);
-const M = 14, MUR = "#2b2d42", SOL = "#5b5e72";
+const M = 14, SOL = "#5b5e72";
 /** Bölümleri sayfalara akıtır: başlık tek başına kalmaz, uzun metin satırından bölünür. */
 export function belgeSayfa(baslik: string, d: Omit<Belge, "t">): Sayfa[] {
   const { W, H } = boyut({ yon: "dikey" }), p = PALETLER[d.palet], t = temaOf(d), w = W - 2 * M, B = 11.5, lh = satirH(B), son = H - 16, cikti: Sayfa[] = []; let g: Oge[] = [], y = 0;

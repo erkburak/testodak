@@ -5,9 +5,9 @@ import { genParams } from "@/lib/ai/uretim";
 import { createJob, kick } from "@/lib/jobs";
 export const maxDuration = 300;
 export const POST = api(async (req, { user, token }) => {
-  const b = await body(req, z.object({ params: genParams, path: z.string().max(200).nullish(), questionIds: z.array(z.uuid()).max(20).default([]) }));
+  const b = await body(req, z.object({ params: genParams, path: z.string().max(200).nullish() }));
   if (b.path && !new RegExp(`^${user.id}/yukleme/[\\w-]+\\.\\w+$`).test(b.path)) throw new AppError("Dosya yolu geçersiz.", 403);
-  if (!b.path && !b.questionIds.length && !b.params.topic && !b.params.notes && !b.params.objective) throw new AppError("Konu, kazanım, metin ya da dosya ekleyin.");
+  if (!b.path && !b.params.topic && !b.params.notes && !b.params.objective) throw new AppError("Konu, kazanım, metin ya da dosya ekleyin.");
   if (!(await aiReady())) throw new AppError(NO_AI, 503);
   const job = await createJob(user.id, "soru_uretimi", { ...b, maxPages: user.limits.maks_pdf_sayfa }, b.params.count, `${b.params.count} soru üretimi: ${b.params.subject}`);
   kick(job, token); return { job };

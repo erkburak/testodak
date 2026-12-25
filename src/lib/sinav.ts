@@ -22,7 +22,6 @@ export const examSettings = baslikAyar.extend({
 });
 export type ExamSettings = z.infer<typeof examSettings>;
 export const FONTS = { NotoSans: "Noto Sans (düz)", NotoSerif: "Noto Serif (tırnaklı)", Nunito: "Nunito (yuvarlak, küçük sınıflar)" };
-export const defaults = () => examSettings.parse({});
 export const yeniAlanlar = () => ["AD-SOYAD", "PUAN", "NUMARA"].map((ad) => ({ ad, en: 1 }));
 /** İçinde bulunulan eğitim yılı ve dönem; ağustosta yeni yıl, şubatta ikinci dönem başlar. */
 export function yeniResmi(d = new Date()): Resmi { const [y, a] = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit" }).format(d).split("-").map(Number), b = a >= 8 ? y : y - 1; return resmi.parse({ yil: `${b} - ${b + 1}`, donem: a >= 8 || a === 1 ? 1 : 2 }); }
