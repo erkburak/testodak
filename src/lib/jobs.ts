@@ -4,12 +4,13 @@ import { json, sql, withUser } from "./db";
 import { AppError } from "./errors";
 import type { Part } from "./ai/providers";
 import { genParams, generate, rewrite } from "./ai/uretim";
+import { ooSema, ooYaz } from "./ai/okuloncesi";
 import { analyze, pageText, ScanPause, type Analysis, type Resume } from "./pdf/pipeline";
 import { fromGen, insertQuestion, loadQuestions } from "./sorular";
 import { getFile } from "./storage";
 import { setting } from "./settings";
 import { checkFile } from "./dosya";
-export interface Job { id: string; user_id: string | null; guest_id: string | null; type: "pdf_analiz" | "soru_uretimi"; status: "bekliyor" | "isleniyor" | "tamamlandi" | "basarisiz" | "mudahale"; progress: number; message: string; payload: Record<string, never> & { [k: string]: unknown }; result: Record<string, unknown> | null; error: string | null; credit_key: string | null; attempts: number }
+export interface Job { id: string; user_id: string | null; guest_id: string | null; type: "pdf_analiz" | "soru_uretimi" | "okul_oncesi"; status: "bekliyor" | "isleniyor" | "tamamlandi" | "basarisiz" | "mudahale"; progress: number; message: string; payload: Record<string, never> & { [k: string]: unknown }; result: Record<string, unknown> | null; error: string | null; credit_key: string | null; attempts: number }
 interface Env { job: Job; token: string; resume: Resume; step: (progress: number, message: string) => Promise<void> }
 interface Done { result: Record<string, unknown>; status?: "tamamlandi" | "mudahale"; refund?: number; message?: string }
 /** Yapay zekâ sorusu hakkını düşer ve işi kuyruğa alır; hak yetmezse iş hiç oluşmaz. */
@@ -33,7 +34,7 @@ export async function runJob(id: string, token: string) {
   const step = async (p: number, m: string) => { await sql`update background_jobs set progress = greatest(progress, ${Math.min(99, Math.round(p))}), message = ${m}, lease_until = now() + ${lease} * interval '1 second' where id = ${id}`; };
   try {
     if (job.attempts > 2) throw new AppError("İşlem iki kez yarıda kaldı. Daha küçük bir dosyayla yeniden deneyin.");
-    const env = { job, token, step, resume }, r: Done = job.guest_id ? await guest(env) : await soru(env);
+    const env = { job, token, step, resume }, r: Done = job.guest_id ? await guest(env) : job.type === "okul_oncesi" ? await okulOncesi(env) : await soru(env);
     await sql.begin(async (tx) => {
       await tx`update background_jobs set status = ${r.status ?? "tamamlandi"}, progress = 100, message = ${r.message ?? "Tamamlandı"}, result = ${json(r.result)}, finished_at = now(), lease_until = null, payload = payload - 'ocr' where id = ${id}`;
       if (r.refund && job.credit_key) await tx`select credit_refund(${job.credit_key}, ${r.refund}, 'Üretilemeyen sorular için iade')`;
@@ -75,6 +76,7 @@ async function soru({ job, token, step, resume }: Env): Promise<Done> {
   const miss = p.count - qs.length;
   return { result: { ids: out, requested: p.count }, refund: miss, message: miss ? `${qs.length} soru hazır; ${miss} soru ölçütleri karşılamadığı için elendi ve hakkınıza geri eklendi` : `${qs.length} soru hazır` };
 }
+async function okulOncesi({ job, step }: Env): Promise<Done> { await step(15, "Öneri yazılıyor"); return { result: { oneri: await ooYaz(ooSema.parse(job.payload), { userId: job.user_id, jobId: job.id }) }, message: "Öneri hazır" }; }
 async function guest({ job, step, resume }: Env): Promise<Done> {
   const gid = job.guest_id!, [g] = await sql`select * from guest_sessions where id = ${gid}`, m = await setting("misafir"), p = genParams.parse({ ...g.params, types: ["coktan_secmeli"] });
   await step(5, "Dosya inceleniyor"); const a = await analyze(g.file, g.mime, { maxPages: m.maks_sayfa, resume, onPage: (i, n, s) => step(5 + (i / n) * 35, seen(i, n, s)) });

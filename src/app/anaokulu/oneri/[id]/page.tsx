@@ -1,0 +1,3 @@
+import { notFound } from "next/navigation"; import { OneriM } from "@/components/okuloncesi/oneri"; import { requireOo } from "@/lib/auth"; import { withUser } from "@/lib/db";
+export const metadata = { title: "Yapay zekâ önerisi" };
+export default async function Page({ params }: { params: Promise<{ id: string }> }) { const u = await requireOo(), { id } = await params; if (!/^[0-9a-f-]{36}$/.test(id)) notFound(); const [j] = await withUser(u.id, (tx) => tx`select id, status, message, error, result->'oneri' as oneri, payload as istek from background_jobs where id = ${id} and type = 'okul_oncesi'`); if (!j) notFound(); return <OneriM j={j as never} />; }

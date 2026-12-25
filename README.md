@@ -88,6 +88,18 @@ Bilinen sınır: metin içermeyen (taranmış) belgelerde sorular OCR ile bulunu
 - Öğrenciler okul numarasıyla eşleşir; numara yoksa ad ve sınıfa bakılır. Aynı numaraya farklı ad yazılmışsa kayıtlar birleştirilmez.
 - Sınav silinince online sonuçları da silinir; optik sonuçlar formla birlikte kalır.
 
+## Okul öncesi alanı
+
+Kayıtta "Okul Öncesi Öğretmeni" seçen kullanıcı `/panel` yerine `/anaokulu` alanına girer (`teacher_settings.teacher_type`). Diğer öğretmenler bu alana ve API'sine erişemez.
+
+- İçerik üretimi yapay zekâsız çalışır: `src/lib/okuloncesi/` altındaki temalar, çizimler ve üreticiler aynı girdiden aynı sayfayı kurar. Ekran önizlemesi ve PDF aynı sahne verisinden çizilir (milimetre ölçülü).
+- Yapay zekâ isteğe bağlıdır. Her modülün ayrı istemi vardır (`src/lib/ai/okuloncesi.ts`), sonuç öneri olarak durur ve öğretmen kaydetmeden çalışmaya dönüşmez.
+- Resmî MEB kazanımı uydurulmaz. Yönetim, `meb.gov.tr` kaynağıyla girer (`/yonetim/okul-oncesi-kazanim`). Özel günler `/yonetim/ozel-gunler` sayfasından düzenlenir.
+- Tablolar `preschool_*` ve `special_days` (göç `0010`); hepsinde RLS açıktır.
+- Çizimler [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT) setinden `scripts/okuloncesi-cizim.mjs` ile hazırlanır.
+- Yapılmayan: sahne düzenleyicide öğretmenin kendi görselini yüklemesi (yalnızca hazır çizimler).
+- Test: `npm run test:okul-oncesi` (yerel ortam açıkken) ve `tests/okuloncesi.test.ts`. Tanıtım görselleri: `npx tsx --conditions=react-server scripts/yerel/oo-tanitim.mts`.
+
 ## Testler
 
 ```

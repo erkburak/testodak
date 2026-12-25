@@ -1,0 +1,3 @@
+import { AppError, api, body, limit } from "@/lib/api"; import { aiReady, NO_AI } from "@/lib/ai"; import { OO_SORU, ooSema } from "@/lib/ai/okuloncesi"; import { createJob, kick } from "@/lib/jobs"; import { oo } from "@/lib/okuloncesi/sunucu";
+export const maxDuration = 300;
+export const POST = api(async (req, { user, token }) => { oo(user); await limit(`ooai:${user.id}`, 10, 60); const b = await body(req, ooSema); if (!(await aiReady())) throw new AppError(NO_AI, 503); const id = await createJob(user.id, "okul_oncesi", b, OO_SORU[b.tur], `Okul öncesi: ${b.konu.slice(0, 80)}`); kick(id, token); return { id }; });

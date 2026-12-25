@@ -34,3 +34,13 @@
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
 .not-metin[data-bos]::before { content: attr(data-yer); color: var(--color-faint); opacity: 0.75; pointer-events: none; float: left; height: 0; }
+/* Okul öncesi alanı: aynı bileşenler, kendi renkleri ve başlık yazısı */
+@layer components {
+  .oo { --color-pine: #6a4bbd; --color-pine2: #54399c; --color-mint: #f0ebfb; --color-paper: #fdfaf4; --color-line: #ebe5dc; --color-line2: #cfc6d9; --color-rose: #c93b5d; --oo-nane: #dff3ec; --oo-gok: #e2effb; --oo-seftali: #fde9d9; --oo-lila: #ebe4fa; background-color: var(--color-paper); font-family: var(--f-nunito), var(--font-sans); --font-head: var(--f-baloo), var(--f-nunito), sans-serif; }
+  .oo :is(h1, h2, h3) { font-family: var(--font-head); font-weight: 700; letter-spacing: 0; line-height: 1.2; }
+  .oo .kart { @apply rounded-[20px]; }
+  .oo-canli > .oo-cizim { transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); } .oo-canli:hover > .oo-cizim, .oo-canli:focus-visible > .oo-cizim { transform: translateY(-4px) rotate(-5deg) scale(1.06); }
+  .oo-sayfa > svg { display: block; width: 100%; height: auto; }
+}
+@keyframes ziplama { 40% { transform: scale(1.14) rotate(3deg); } 70% { transform: scale(0.97); } } @keyframes titre { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+.oo-dogru { animation: ziplama 0.5s ease-out; } .oo-yanlis { animation: titre 0.35s ease-in-out; }

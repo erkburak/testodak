@@ -4,7 +4,7 @@ import { sql } from "../db";
 import { AppError } from "../errors";
 import { setting } from "../settings";
 import { AiError, callProvider, type AiRequest, type Kind } from "./providers";
-export type Task = "soru_uretimi" | "gorsel_analiz" | "dogrulama";
+export type Task = "soru_uretimi" | "gorsel_analiz" | "dogrulama" | "oo_etkinlik" | "oo_hafta" | "oo_hikaye" | "oo_calisma" | "oo_oyun" | "oo_veli";
 interface Row { model: string; kind: Kind; key: string; input_usd: number | null; output_usd: number | null }
 /** Göreve atanmış model, sonra yedeği. Atama yoksa etkin sağlayıcıların ilk etkin modelleri. */
 async function models(task: Task): Promise<Row[]> {

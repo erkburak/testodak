@@ -2,11 +2,12 @@ import "katex/dist/katex.min.css";
 import { BarChart3, CreditCard, Database, FileText, Gauge, LayoutDashboard, MonitorPlay, NotebookText, Scissors, PenSquare, Settings, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { SubjectsProvider } from "@/components/mufredat";
 import { Shell, type Nav } from "@/components/kabuk";
+import { OoKabuk } from "@/components/okuloncesi/kabuk";
 import { requireUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
 export const metadata = { title: { default: "Öğretmen paneli", template: "%s | Testodak" }, robots: { index: false, follow: false } };
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const u = await requireUser();
+  const u = await requireUser(); if (u.tur === "okul_oncesi") return <OoKabuk u={u}>{children}</OoKabuk>;
   const [subjects, notes] = await withUser(u.id, async (tx) => [await tx`select s.grade, s.name from subjects s join curriculum_versions v on v.id = s.version_id and v.active order by s.grade, s.position`, await tx`select id, title, body, href, created_at, read_at is not null as read from notifications order by created_at desc limit 8`]);
   const nav: Nav[] = [{ href: "/panel", label: "Genel Bakış", icon: <LayoutDashboard /> }, { href: "/panel/soru-kirp", label: "Sınav Kağıdı Hazırla", icon: <Scissors /> }, { href: "/panel/ders-notu", label: "Ders Notu Hazırla", icon: <NotebookText /> }, { href: "/panel/ai-sinav", label: "AI Sınav Oluştur", icon: <Sparkles /> }, { href: "/panel/sinav-olustur", label: "Sınav Oluştur", icon: <PenSquare /> }, { href: "/panel/sinavlar", label: "Sınavlarım", icon: <FileText /> }, { href: "/panel/soru-bankasi", label: "Soru Bankam", icon: <Database /> },
     { href: "/panel/online-sinavlar", label: "Online Sınavlar", icon: <MonitorPlay />, sep: true }, { href: "/panel/optik-okuyucu", label: "Optik Okuyucu", icon: <Gauge /> }, { href: "/panel/ogrenciler", label: "Öğrenciler", icon: <Users /> }, { href: "/panel/raporlar", label: "Raporlar", icon: <BarChart3 /> },

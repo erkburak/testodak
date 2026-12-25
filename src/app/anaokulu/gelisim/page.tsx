@@ -1,0 +1,3 @@
+import { Cocuklar } from "@/components/okuloncesi/gelisim"; import { requireOo } from "@/lib/auth"; import { withUser } from "@/lib/db";
+export const metadata = { title: "Gelişim Takibi" };
+export default async function Page() { const u = await requireOo(), l = await withUser(u.id, (tx) => tx`select c.id, c.name, count(o.id)::int as n, to_char(max(o.observed_on), 'YYYY-MM-DD') as son from preschool_children c left join preschool_observations o on o.child_id = c.id group by c.id`); return <Cocuklar l={l.map((x) => ({ id: x.id, name: x.name, n: x.n, son: x.son })).sort((a, b) => a.name.localeCompare(b.name, "tr"))} />; }
