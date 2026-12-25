@@ -1,10 +1,11 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { AppError, api, body, logEvent } from "@/lib/api";
 import { listModels, type Kind } from "@/lib/ai/providers";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { json, sql } from "@/lib/db";
-import { headCoz } from "@/lib/head-kodu";
+import { kodCoz, type SiteKodu } from "@/lib/site-kodlari";
+import { KOD_ETIKET } from "@/lib/site-kodlari-oku";
 import { cizimAd } from "@/lib/okuloncesi/sahne";
 import { slug } from "@/lib/okuloncesi/sunucu";
 import { TEMALAR } from "@/lib/okuloncesi/temalar";
@@ -18,7 +19,7 @@ const input = z.discriminatedUnion("islem", [
   z.object({ islem: z.literal("model.ekle"), kind, model: z.string().trim().min(1).max(120), name: z.string().trim().min(1).max(120), input: usd, output: usd }), z.object({ islem: z.literal("model.guncelle"), id, input: usd, output: usd, active: z.boolean() }), z.object({ islem: z.literal("model.sil"), id }), z.object({ islem: z.literal("gorev"), task, model: id.nullable(), fallback: id.nullable() }),
   z.object({ islem: z.literal("plan"), code: z.string(), name: z.string().trim().min(1).max(60), description: z.string().max(300), price: z.number().min(0).max(100000).nullable(), monthly: int, limits: limitSema, features: z.array(z.string().max(120)).max(12), active: z.boolean() }),
   z.object({ islem: z.literal("ayar.uyari"), value: z.object({ gunluk_maliyet_usd: z.number().min(0), kullanici_gunluk_istek: int }) }),
-  z.object({ islem: z.literal("head"), kod: z.string().trim().max(20000, "Kod çok uzun.") }),
+  z.object({ islem: z.literal("kod.kaydet"), id: id.nullable(), ad: z.string().trim().min(1, "Ad yazın.").max(60), kod: z.string().trim().max(20000, "Kod çok uzun."), yer: z.enum(["hepsi", "sinavsiz", "tanitim"]), izin: z.boolean(), acik: z.boolean() }), z.object({ islem: z.literal("kod.sil"), id }),
   z.object({ islem: z.literal("kullanici.durum"), user: id, status: z.enum(["aktif", "askida"]) }), z.object({ islem: z.literal("abonelik"), user: id, plan: z.string(), months: z.number().int().min(1).max(36) }),
   z.object({ islem: z.literal("bildirim.gonder"), id, title: z.string().trim().min(1, "Başlık yazın.").max(120), body: z.string().trim().max(1000), href: z.string().trim().max(500).regex(/^(\/(?![/\\])|https:\/\/)\S*$/, "Bağlantı https:// ile başlamalı.").nullable(), hedef: z.string().trim().max(320).regex(/^(hepsi|tur:(genel|okul_oncesi)|paket:[a-z_]+|kisi:\S+@\S+)$/, "Geçerli bir e-posta adresi yazın.") }), z.object({ islem: z.literal("bildirim.sil"), id }),
   z.object({ islem: z.literal("kurum.ekle"), name: z.string().trim().min(2).max(160), city: z.string().trim().max(80) }), z.object({ islem: z.literal("kurum.aktif"), id, active: z.boolean() }),
@@ -28,6 +29,8 @@ const input = z.discriminatedUnion("islem", [
   z.object({ islem: z.literal("ders.ekle"), version: id, grade: z.number().int().min(1).max(12), name: z.string().trim().min(2).max(120) }), z.object({ islem: z.literal("ders.sil"), id }), z.object({ islem: z.literal("is.iptal"), id }),
 ]);
 async function test(k: Kind, key: string) { let ok = true, m = "Bağlantı çalışıyor.", list: string[] = []; try { list = await listModels(k, key); m = `Bağlantı çalışıyor, ${list.length} model görünüyor.`; } catch (e) { ok = false; m = (e as Error).message.replaceAll(key, "***").slice(0, 300); } return { ok, m, list }; }
+/** Aynı anda iki kayıt birbirini ezmesin diye satır kilitlenir. */
+const kodYaz = async (f: (l: SiteKodu[]) => SiteKodu[]) => { await sql.begin(async (tx) => { await tx`insert into system_settings (key, value) values ('kodlar', ${json({ liste: [] })}) on conflict (key) do nothing`; const [r] = await tx`select value from system_settings where key = 'kodlar' for update`; await tx`update system_settings set value = ${json({ liste: f(r.value.liste) } as never)} where key = 'kodlar'`; }); revalidateTag(KOD_ETIKET, { expire: 0 }); revalidatePath("/", "layout"); };
 const secret = async (k: Kind) => { const [p] = await sql`select api_key_enc from ai_providers where kind = ${k}`; if (!p.api_key_enc) throw new AppError("Önce API anahtarı ekleyin."); return decrypt(p.api_key_enc); };
 export const POST = api(async (req, { user }) => {
   const b = await body(req, input), log = (d: unknown = {}) => logEvent("yonetim", b.islem, d, user.id);
@@ -43,7 +46,9 @@ export const POST = api(async (req, { user }) => {
     case "gorev": if (b.model && b.model === b.fallback) throw new AppError("Yedek model asıl modelden farklı olmalı."); await sql`update ai_task_models set model_id = ${b.model}, fallback_model_id = ${b.fallback} where task = ${b.task}`; return log(b);
     case "plan": if (b.code === "ucretsiz" && (b.price !== 0 || !b.active)) throw new AppError("Ücretsiz plan kapatılamaz ve ücretlendirilemez."); await sql`update plans set name = ${b.name}, description = ${b.description}, price_monthly = ${b.price}, monthly_credits = ${b.monthly}, limits = ${json(b.limits)}, features = ${b.features}, active = ${b.active} where code = ${b.code}`; revalidatePath("/"); return log(b);
     case "ayar.uyari": await sql`update system_settings set value = ${json(b.value)} where key = ${b.islem.slice(5)}`; return log(b.value);
-    case "head": { const h = headCoz(b.kod); if (h.hata) throw new AppError(h.hata); if (b.kod) await sql`insert into system_settings (key, value) values ('head', ${json({ kod: b.kod })}) on conflict (key) do update set value = excluded.value`; else await sql`delete from system_settings where key = 'head'`; revalidatePath("/", "layout"); await log({ kod: b.kod }); return { mesaj: b.kod ? "Kod kaydedildi, sitede etkin." : "Kod kaldırıldı." }; }
+    case "kod.kaydet": { const { islem: _, id: eski, ...k } = b, c = kodCoz(k.kod); if (c.hata) throw new AppError(c.hata); const yeni = eski ?? crypto.randomUUID();
+      await kodYaz((l) => { if (!eski) { if (l.length >= 20) throw new AppError("En fazla 20 kod eklenebilir."); return [...l, { id: yeni, ...k }]; } if (!l.some((x) => x.id === eski)) throw new AppError("Kod bulunamadı. Sayfayı yenileyin."); return l.map((x) => (x.id === eski ? { id: eski, ...k } : x)); }); return log({ id: yeni, ...k }); }
+    case "kod.sil": await kodYaz((l) => l.filter((x) => x.id !== b.id)); return log(b);
     case "kullanici.durum": if (b.user === user.id) throw new AppError("Kendi hesabınızı askıya alamazsınız."); await sql`update profiles set status = ${b.status} where id = ${b.user}`; return log(b);
     case "abonelik": await sql.begin(async (tx) => {
       const [p] = await tx`select code, monthly_credits, name from plans where code = ${b.plan}`; if (!p) throw new AppError("Plan bulunamadı.", 404); await tx`select 1 from credit_balances where user_id = ${b.user} for update`;

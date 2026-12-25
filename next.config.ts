@@ -1,10 +1,10 @@
 import type { NextConfig } from "next";
-import { GOOGLE, HEAD_SAYFALAR } from "./src/lib/head-kodu";
+import { adresler } from "./src/lib/site-kodlari";
 const supa = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", dev = process.env.NODE_ENV !== "production";
-/** Google adreslerine yalnızca yönetimden girilen head kodunun çalıştığı tanıtım sayfalarında izin verilir. */
-const cspYap = (g: boolean) => { const x = (l: string[]) => (g ? " " + l.join(" ") : ""); return [
-  "default-src 'self'", `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}${x(GOOGLE.script)}`, "style-src 'self' 'unsafe-inline'", "font-src 'self' data:",
-  `img-src 'self' data: blob: ${supa}${x(GOOGLE.baglanti)}`, `connect-src 'self' ${supa}${dev ? " ws:" : ""}${x(GOOGLE.baglanti)}`, `frame-src 'self' blob:${x(GOOGLE.cerceve)}`, "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'",
+/** Dış hizmet adreslerine yönetim paneli dışında izin verilir; hangi kodun nerede çalışacağını yönetimdeki Site kodları belirler. */
+const cspYap = (g: boolean) => { const x = (k: Parameters<typeof adresler>[0]) => (g ? " " + adresler(k).join(" ") : ""); return [
+  "default-src 'self'", `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}${x("script")}`, `style-src 'self' 'unsafe-inline'${x("stil")}`, `font-src 'self' data:${x("font")}`, `media-src 'self' blob:${x("medya")}`,
+  `img-src 'self' data: blob: ${supa}${x("baglanti")}`, `connect-src 'self' ${supa}${dev ? " ws:" : ""}${x("baglanti")}`, `frame-src 'self' blob:${x("cerceve")}`, "object-src 'none'", "base-uri 'self'", `form-action 'self'${x("form")}`, "frame-ancestors 'self'",
 ].join("; "); };
 const pdfAssets = ["./node_modules/pdfjs-dist/{cmaps,standard_fonts,wasm,iccs}/**", "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs", "./node_modules/tesseract.js/src/**", "./node_modules/tesseract.js-core/**", "./node_modules/{bmp-js,wasm-feature-detect,zlibjs,regenerator-runtime,is-url,node-fetch,whatwg-url,tr46,webidl-conversions}/**", "./assets/ocr/**"];
 export default {
@@ -14,6 +14,6 @@ export default {
   // Kaldırılan sayfaların eski bağlantıları
   redirects: async () => [{ source: "/panel/pdf/:path*", destination: "/panel/soru-kirp", permanent: false }, { source: "/dene", destination: "/kayit", permanent: false }, { source: "/panel/kredi", destination: "/panel/abonelik", permanent: false }],
   headers: async () => [{ source: "/:path*", headers: [
-    { key: "Content-Security-Policy", value: cspYap(false) }, { key: "X-Content-Type-Options", value: "nosniff" }, { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-    { key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" }, { key: "Strict-Transport-Security", value: "max-age=31536000" }] }, ...HEAD_SAYFALAR.map((source) => ({ source, headers: [{ key: "Content-Security-Policy", value: cspYap(true) }] }))],
+    { key: "Content-Security-Policy", value: cspYap(true) }, { key: "X-Content-Type-Options", value: "nosniff" }, { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    { key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" }, { key: "Strict-Transport-Security", value: "max-age=31536000" }] }, ...["/yonetim", "/yonetim/:path*"].map((source) => ({ source, headers: [{ key: "Content-Security-Policy", value: cspYap(false) }] }))],
 } as NextConfig;
