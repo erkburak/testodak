@@ -6,7 +6,7 @@ import { ILETISIM } from "@/components/yasal";
 import { Overlays } from "@/components/ui";
 import { siteKodlari } from "@/lib/site-kodlari-oku";
 export const revalidate = 600;
-const F: [string, [string, string][]][] = [["Ürün", [["Öğretmenler için", "/#ogretmenler"], ["PDF’den test hazırlama", "/#pdf"], ["AI ile soru yazma", "/#yapay-zeka"], ["Sınav ve kitapçık", "/#sinav"], ["Online test hazırlama", "/#online"], ["Okul öncesi öğretmenleri", "/okul-oncesi"], ["Fiyatlar", "/#fiyatlar"]]], ["Başlayın", [["Sık sorulanlar", "/#sorular"]]], ["Yasal", [["Gizlilik politikası", "/gizlilik-politikasi"], ["Kullanım koşulları", "/kullanim-kosullari"], ["KVKK aydınlatma metni", "/kvkk-aydinlatma-metni"], ["İletişim", `mailto:${ILETISIM.eposta}`]]]];
+const F: [string, [string, string][]][] = [["Ürün", [["Öğretmenler için", "/#ogretmenler"], ["PDF test hazırlama", "/pdf-test-hazirlama"], ["AI ile soru yazma", "/#yapay-zeka"], ["Sınav ve kitapçık", "/#sinav"], ["Online test hazırlama", "/online-test-hazirlama"], ["Okul öncesi öğretmenleri", "/okul-oncesi"], ["Fiyatlar", "/#fiyatlar"]]], ["Başlayın", [["Sık sorulanlar", "/#sorular"]]], ["Yasal", [["Gizlilik politikası", "/gizlilik-politikasi"], ["Kullanım koşulları", "/kullanim-kosullari"], ["KVKK aydınlatma metni", "/kvkk-aydinlatma-metni"], ["İletişim", `mailto:${ILETISIM.eposta}`]]]];
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const izinli = (await siteKodlari()).some((k) => k.izin && k.scripts.length);
   return <><a href="#icerik" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:p-3">İçeriğe geç</a><SiteNav /><main id="icerik">{children}</main>

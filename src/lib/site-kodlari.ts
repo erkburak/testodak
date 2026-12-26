@@ -2,7 +2,7 @@
 export type Yer = "hepsi" | "sinavsiz" | "tanitim";
 export interface SiteKodu { id: string; ad: string; kod: string; yer: Yer; izin: boolean; acik: boolean }
 export const YERLER: Record<Yer, string> = { hepsi: "Tüm site", sinavsiz: "Tüm site, öğrenci sınavları hariç", tanitim: "Tanıtım ve kayıt sayfaları" };
-const TANITIM = ["/", "/okul-oncesi", "/gizlilik-politikasi", "/kullanim-kosullari", "/kvkk-aydinlatma-metni", "/kayit", "/hos-geldin"];
+const TANITIM = ["/", "/pdf-test-hazirlama", "/online-test-hazirlama", "/okul-oncesi", "/gizlilik-politikasi", "/kullanim-kosullari", "/kvkk-aydinlatma-metni", "/kayit", "/hos-geldin"];
 const altinda = (p: string, k: string) => p === k || p.startsWith(k + "/");
 /** Yönetim panelinde hiçbir dış kod çalışmaz; orada API anahtarları girilir. */
 export const yonetimde = (p: string) => altinda(p, "/yonetim");
