@@ -1,1 +1,1 @@
-Testodak: Öğretmenler için sınav hazırlama platformu
+Testodak: Öğretmenler için PDF’den test hazırlama programı

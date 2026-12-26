@@ -16,8 +16,8 @@ const kirpim = (i: number, type = "coktan_secmeli") => ({ points: 5, optionOrder
 const yazi = (i: number) => ({ points: 5, optionOrder: "ABCD", answer: "A", q: { id: `y${i}`, type: "coktan_secmeli", body: "HANGİSİ DOĞRUDUR", options: ["BİR", "İKİ", "ÜÇ", "DÖRT"].map((body, k) => ({ label: "ABCD"[k], body })), answer: "A", explanation: "", extra: {}, images: [], use_image: false } }) as unknown as PdfItem;
 const taban = { title: "Ölçü", grade: null, subject: null, duration: null, mode: "sinav" as const }, ayar = (o: object) => examSettings.parse({ sutun: 1, sayfaNo: false, sutunCizgisi: false, alanlar: [], resmi: { metin: "" }, ...o });
 describe("kâğıttaki soru boşluğu", () => {
-  it("kırpılan sorularda seçilen milimetre, görselin kendi beyaz payından bağımsız basılır", async () => {
-    await Promise.all([...BOSLUKLAR, 7, 33, 73].map(async (mm) => { const b = await bosluklar(await renderExam({ ...taban, settings: ayar({ bosluk: mm }), items: [kirpim(0), kirpim(1), kirpim(2)], images: new Map([gorsel(0), gorsel(12), gorsel(24)].map((d, i) => [`p${i}`, d])) }), 5); expect(b).toHaveLength(2); for (const x of b) expect(Math.abs(x - mm), `${mm} mm yerine ${x.toFixed(2)}`).toBeLessThan(0.5); }));
+  it.each([...BOSLUKLAR, 7, 33, 73])("kırpılan sorularda %i mm, görselin kendi beyaz payından bağımsız basılır", async (mm) => {
+    const b = await bosluklar(await renderExam({ ...taban, settings: ayar({ bosluk: mm }), items: [kirpim(0), kirpim(1), kirpim(2)], images: new Map([gorsel(0), gorsel(12), gorsel(24)].map((d, i) => [`p${i}`, d])) }), 5); expect(b).toHaveLength(2); for (const x of b) expect(Math.abs(x - mm), `${mm} mm yerine ${x.toFixed(2)}`).toBeLessThan(0.5);
   }, 60000);
   it("yazılı sorularda ve soruya özel boşlukta ölçü tutar", async () => {
     const b = await bosluklar(await renderExam({ ...taban, settings: ayar({ bosluk: 15, bosluklar: { y1: 40 } }), items: [yazi(0), yazi(1), yazi(2)], images: new Map() }), 10); expect(b).toHaveLength(2); expect(Math.abs(b[0] - 15), String(b)).toBeLessThan(0.5); expect(Math.abs(b[1] - 40), String(b)).toBeLessThan(0.5);
